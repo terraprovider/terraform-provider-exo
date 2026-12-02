@@ -161,7 +161,7 @@ func (r *managementScopeResource) Update(ctx context.Context, req resource.Updat
 	}
 	cfg := plan
 	reflected := reconcile.ReflectsFields(map[string]types.String{
-		"RecipientRestrictionFilter": cfg.RecipientRestrictionFilter,
+		"RecipientFilter": cfg.RecipientRestrictionFilter,
 	}, getString)
 	r.refresh(ctx, id, &plan, &resp.Diagnostics, reflected)
 	if !cfg.ID.IsUnknown() && !cfg.ID.IsNull() {
@@ -228,7 +228,7 @@ func readManagementScope(ctx context.Context, obj map[string]any, m *managementS
 	m.Identity = types.StringValue(firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name")))
 	m.Exclusive = types.BoolValue(getBool(obj, "Exclusive"))
 	m.Name = types.StringValue(getString(obj, "Name"))
-	m.RecipientRestrictionFilter = types.StringValue(getString(obj, "RecipientRestrictionFilter"))
+	m.RecipientRestrictionFilter = types.StringValue(getString(obj, "RecipientFilter"))
 	m.RecipientRoot = types.StringValue(getObjectJSON(obj, "RecipientRoot"))
 	_ = ctx
 }
