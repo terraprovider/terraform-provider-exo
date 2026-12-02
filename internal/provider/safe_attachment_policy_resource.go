@@ -154,12 +154,14 @@ func (r *safeAttachmentPolicyResource) Read(ctx context.Context, req resource.Re
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -308,4 +310,13 @@ func (r *safeAttachmentPolicyResource) reconcileState(cfg, read *safeAttachmentP
 	read.RecommendedPolicyType = reconcile.KeepStr(cfg.RecommendedPolicyType, read.RecommendedPolicyType)
 	read.Redirect = reconcile.KeepBool(cfg.Redirect, read.Redirect)
 	read.RedirectAddress = reconcile.KeepStr(cfg.RedirectAddress, read.RedirectAddress)
+}
+
+func (r *safeAttachmentPolicyResource) reconcileRead(prior, read *safeAttachmentPolicyModel) {
+	read.Action = reconcile.KeepStrFold(prior.Action, read.Action)
+	read.AdminDisplayName = reconcile.KeepStrFold(prior.AdminDisplayName, read.AdminDisplayName)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.QuarantineTag = reconcile.KeepStrFold(prior.QuarantineTag, read.QuarantineTag)
+	read.RecommendedPolicyType = reconcile.KeepStrFold(prior.RecommendedPolicyType, read.RecommendedPolicyType)
+	read.RedirectAddress = reconcile.KeepStrFold(prior.RedirectAddress, read.RedirectAddress)
 }

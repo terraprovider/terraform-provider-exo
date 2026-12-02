@@ -162,12 +162,14 @@ func (r *oMEConfigurationResource) Read(ctx context.Context, req resource.ReadRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -340,4 +342,16 @@ func (r *oMEConfigurationResource) reconcileState(cfg, read *oMEConfigurationMod
 	read.PrivacyStatementUrl = reconcile.KeepStr(cfg.PrivacyStatementUrl, read.PrivacyStatementUrl)
 	read.ReadButtonText = reconcile.KeepStr(cfg.ReadButtonText, read.ReadButtonText)
 	read.SocialIdSignIn = reconcile.KeepBool(cfg.SocialIdSignIn, read.SocialIdSignIn)
+}
+
+func (r *oMEConfigurationResource) reconcileRead(prior, read *oMEConfigurationModel) {
+	read.BackgroundColor = reconcile.KeepStrFold(prior.BackgroundColor, read.BackgroundColor)
+	read.DisclaimerText = reconcile.KeepStrFold(prior.DisclaimerText, read.DisclaimerText)
+	read.EmailText = reconcile.KeepStrFold(prior.EmailText, read.EmailText)
+	read.ExternalMailExpiryInDays = reconcile.KeepStrFold(prior.ExternalMailExpiryInDays, read.ExternalMailExpiryInDays)
+	read.Image = reconcile.KeepStrFold(prior.Image, read.Image)
+	read.IntroductionText = reconcile.KeepStrFold(prior.IntroductionText, read.IntroductionText)
+	read.PortalText = reconcile.KeepStrFold(prior.PortalText, read.PortalText)
+	read.PrivacyStatementUrl = reconcile.KeepStrFold(prior.PrivacyStatementUrl, read.PrivacyStatementUrl)
+	read.ReadButtonText = reconcile.KeepStrFold(prior.ReadButtonText, read.ReadButtonText)
 }

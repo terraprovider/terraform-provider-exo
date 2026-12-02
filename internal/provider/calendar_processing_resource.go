@@ -354,12 +354,14 @@ func (r *calendarProcessingResource) Read(ctx context.Context, req resource.Read
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -1037,4 +1039,10 @@ func (r *calendarProcessingResource) reconcileState(cfg, read *calendarProcessin
 	read.ResourceDelegates = reconcile.KeepSet(cfg.ResourceDelegates, read.ResourceDelegates)
 	read.ScheduleOnlyDuringWorkHours = reconcile.KeepBool(cfg.ScheduleOnlyDuringWorkHours, read.ScheduleOnlyDuringWorkHours)
 	read.TentativePendingApproval = reconcile.KeepBool(cfg.TentativePendingApproval, read.TentativePendingApproval)
+}
+
+func (r *calendarProcessingResource) reconcileRead(prior, read *calendarProcessingModel) {
+	read.AdditionalResponse = reconcile.KeepStrFold(prior.AdditionalResponse, read.AdditionalResponse)
+	read.AutomateProcessing = reconcile.KeepStrFold(prior.AutomateProcessing, read.AutomateProcessing)
+	read.BookingType = reconcile.KeepStrFold(prior.BookingType, read.BookingType)
 }

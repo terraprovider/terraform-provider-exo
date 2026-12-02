@@ -1100,12 +1100,14 @@ func (r *organizationConfigResource) Read(ctx context.Context, req resource.Read
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -3367,4 +3369,28 @@ func (r *organizationConfigResource) reconcileState(cfg, read *organizationConfi
 	read.WebPushNotificationsDisabled = reconcile.KeepBool(cfg.WebPushNotificationsDisabled, read.WebPushNotificationsDisabled)
 	read.WebSuggestedRepliesDisabled = reconcile.KeepBool(cfg.WebSuggestedRepliesDisabled, read.WebSuggestedRepliesDisabled)
 	read.WorkspaceTenantEnabled = reconcile.KeepBool(cfg.WorkspaceTenantEnabled, read.WorkspaceTenantEnabled)
+}
+
+func (r *organizationConfigResource) reconcileRead(prior, read *organizationConfigModel) {
+	read.ActivityBasedAuthenticationTimeoutInterval = reconcile.KeepStrFold(prior.ActivityBasedAuthenticationTimeoutInterval, read.ActivityBasedAuthenticationTimeoutInterval)
+	read.BookingsNamingPolicyPrefix = reconcile.KeepStrFold(prior.BookingsNamingPolicyPrefix, read.BookingsNamingPolicyPrefix)
+	read.BookingsNamingPolicySuffix = reconcile.KeepStrFold(prior.BookingsNamingPolicySuffix, read.BookingsNamingPolicySuffix)
+	read.DefaultAuthenticationPolicy = reconcile.KeepStrFold(prior.DefaultAuthenticationPolicy, read.DefaultAuthenticationPolicy)
+	read.DefaultGroupAccessType = reconcile.KeepStrFold(prior.DefaultGroupAccessType, read.DefaultGroupAccessType)
+	read.DefaultPublicFolderAgeLimit = reconcile.KeepStrFold(prior.DefaultPublicFolderAgeLimit, read.DefaultPublicFolderAgeLimit)
+	read.DefaultPublicFolderDeletedItemRetention = reconcile.KeepStrFold(prior.DefaultPublicFolderDeletedItemRetention, read.DefaultPublicFolderDeletedItemRetention)
+	read.DefaultPublicFolderIssueWarningQuota = reconcile.KeepStrFold(prior.DefaultPublicFolderIssueWarningQuota, read.DefaultPublicFolderIssueWarningQuota)
+	read.DefaultPublicFolderMaxItemSize = reconcile.KeepStrFold(prior.DefaultPublicFolderMaxItemSize, read.DefaultPublicFolderMaxItemSize)
+	read.DefaultPublicFolderMovedItemRetention = reconcile.KeepStrFold(prior.DefaultPublicFolderMovedItemRetention, read.DefaultPublicFolderMovedItemRetention)
+	read.DefaultPublicFolderProhibitPostQuota = reconcile.KeepStrFold(prior.DefaultPublicFolderProhibitPostQuota, read.DefaultPublicFolderProhibitPostQuota)
+	read.DistributionGroupDefaultOU = reconcile.KeepStrFold(prior.DistributionGroupDefaultOU, read.DistributionGroupDefaultOU)
+	read.DistributionGroupNamingPolicy = reconcile.KeepStrFold(prior.DistributionGroupNamingPolicy, read.DistributionGroupNamingPolicy)
+	read.EwsAllowedAppIDs = reconcile.KeepStrFold(prior.EwsAllowedAppIDs, read.EwsAllowedAppIDs)
+	read.EwsApplicationAccessPolicy = reconcile.KeepStrFold(prior.EwsApplicationAccessPolicy, read.EwsApplicationAccessPolicy)
+	read.HierarchicalAddressBookRoot = reconcile.KeepStrFold(prior.HierarchicalAddressBookRoot, read.HierarchicalAddressBookRoot)
+	read.MessageRecallMaxRecallableAge = reconcile.KeepStrFold(prior.MessageRecallMaxRecallableAge, read.MessageRecallMaxRecallableAge)
+	read.PublicFoldersEnabled = reconcile.KeepStrFold(prior.PublicFoldersEnabled, read.PublicFoldersEnabled)
+	read.ShortenEventScopeDefault = reconcile.KeepStrFold(prior.ShortenEventScopeDefault, read.ShortenEventScopeDefault)
+	read.SiteMailboxCreationURL = reconcile.KeepStrFold(prior.SiteMailboxCreationURL, read.SiteMailboxCreationURL)
+	read.VisibleMeetingUpdateProperties = reconcile.KeepStrFold(prior.VisibleMeetingUpdateProperties, read.VisibleMeetingUpdateProperties)
 }

@@ -275,12 +275,14 @@ func (r *transportConfigResource) Read(ctx context.Context, req resource.ReadReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -793,4 +795,17 @@ func (r *transportConfigResource) reconcileState(cfg, read *transportConfigModel
 	read.Rfc2231EncodingEnabled = reconcile.KeepBool(cfg.Rfc2231EncodingEnabled, read.Rfc2231EncodingEnabled)
 	read.SmtpClientAuthenticationDisabled = reconcile.KeepBool(cfg.SmtpClientAuthenticationDisabled, read.SmtpClientAuthenticationDisabled)
 	read.VoicemailJournalingEnabled = reconcile.KeepBool(cfg.VoicemailJournalingEnabled, read.VoicemailJournalingEnabled)
+}
+
+func (r *transportConfigResource) reconcileRead(prior, read *transportConfigModel) {
+	read.DSNConversionMode = reconcile.KeepStrFold(prior.DSNConversionMode, read.DSNConversionMode)
+	read.ExternalDsnDefaultLanguage = reconcile.KeepStrFold(prior.ExternalDsnDefaultLanguage, read.ExternalDsnDefaultLanguage)
+	read.ExternalDsnReportingAuthority = reconcile.KeepStrFold(prior.ExternalDsnReportingAuthority, read.ExternalDsnReportingAuthority)
+	read.ExternalPostmasterAddress = reconcile.KeepStrFold(prior.ExternalPostmasterAddress, read.ExternalPostmasterAddress)
+	read.HeaderPromotionModeSetting = reconcile.KeepStrFold(prior.HeaderPromotionModeSetting, read.HeaderPromotionModeSetting)
+	read.InternalDsnDefaultLanguage = reconcile.KeepStrFold(prior.InternalDsnDefaultLanguage, read.InternalDsnDefaultLanguage)
+	read.InternalDsnReportingAuthority = reconcile.KeepStrFold(prior.InternalDsnReportingAuthority, read.InternalDsnReportingAuthority)
+	read.JournalingReportNdrTo = reconcile.KeepStrFold(prior.JournalingReportNdrTo, read.JournalingReportNdrTo)
+	read.MaxRecipientEnvelopeLimit = reconcile.KeepStrFold(prior.MaxRecipientEnvelopeLimit, read.MaxRecipientEnvelopeLimit)
+	read.MessageExpiration = reconcile.KeepStrFold(prior.MessageExpiration, read.MessageExpiration)
 }

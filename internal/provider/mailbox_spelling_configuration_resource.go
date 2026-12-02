@@ -120,12 +120,14 @@ func (r *mailboxSpellingConfigurationResource) Read(ctx context.Context, req res
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -295,4 +297,8 @@ func (r *mailboxSpellingConfigurationResource) reconcileState(cfg, read *mailbox
 	read.DictionaryLanguage = reconcile.KeepStr(cfg.DictionaryLanguage, read.DictionaryLanguage)
 	read.IgnoreMixedDigits = reconcile.KeepBool(cfg.IgnoreMixedDigits, read.IgnoreMixedDigits)
 	read.IgnoreUppercase = reconcile.KeepBool(cfg.IgnoreUppercase, read.IgnoreUppercase)
+}
+
+func (r *mailboxSpellingConfigurationResource) reconcileRead(prior, read *mailboxSpellingConfigurationModel) {
+	read.DictionaryLanguage = reconcile.KeepStrFold(prior.DictionaryLanguage, read.DictionaryLanguage)
 }

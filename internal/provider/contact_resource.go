@@ -314,12 +314,14 @@ func (r *contactResource) Read(ctx context.Context, req resource.ReadRequest, re
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -790,4 +792,35 @@ func (r *contactResource) reconcileState(cfg, read *contactModel) {
 	read.Title = reconcile.KeepStr(cfg.Title, read.Title)
 	read.WebPage = reconcile.KeepStr(cfg.WebPage, read.WebPage)
 	read.WindowsEmailAddress = reconcile.KeepStr(cfg.WindowsEmailAddress, read.WindowsEmailAddress)
+}
+
+func (r *contactResource) reconcileRead(prior, read *contactModel) {
+	read.AssistantName = reconcile.KeepStrFold(prior.AssistantName, read.AssistantName)
+	read.City = reconcile.KeepStrFold(prior.City, read.City)
+	read.Company = reconcile.KeepStrFold(prior.Company, read.Company)
+	read.CountryOrRegion = reconcile.KeepStrFold(prior.CountryOrRegion, read.CountryOrRegion)
+	read.Department = reconcile.KeepStrFold(prior.Department, read.Department)
+	read.DisplayName = reconcile.KeepStrFold(prior.DisplayName, read.DisplayName)
+	read.Fax = reconcile.KeepStrFold(prior.Fax, read.Fax)
+	read.FirstName = reconcile.KeepStrFold(prior.FirstName, read.FirstName)
+	read.GeoCoordinates = reconcile.KeepStrFold(prior.GeoCoordinates, read.GeoCoordinates)
+	read.HomePhone = reconcile.KeepStrFold(prior.HomePhone, read.HomePhone)
+	read.Initials = reconcile.KeepStrFold(prior.Initials, read.Initials)
+	read.LastName = reconcile.KeepStrFold(prior.LastName, read.LastName)
+	read.Manager = reconcile.KeepStrFold(prior.Manager, read.Manager)
+	read.MobilePhone = reconcile.KeepStrFold(prior.MobilePhone, read.MobilePhone)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.Notes = reconcile.KeepStrFold(prior.Notes, read.Notes)
+	read.Office = reconcile.KeepStrFold(prior.Office, read.Office)
+	read.Pager = reconcile.KeepStrFold(prior.Pager, read.Pager)
+	read.Phone = reconcile.KeepStrFold(prior.Phone, read.Phone)
+	read.PhoneticDisplayName = reconcile.KeepStrFold(prior.PhoneticDisplayName, read.PhoneticDisplayName)
+	read.PostalCode = reconcile.KeepStrFold(prior.PostalCode, read.PostalCode)
+	read.SimpleDisplayName = reconcile.KeepStrFold(prior.SimpleDisplayName, read.SimpleDisplayName)
+	read.StateOrProvince = reconcile.KeepStrFold(prior.StateOrProvince, read.StateOrProvince)
+	read.StreetAddress = reconcile.KeepStrFold(prior.StreetAddress, read.StreetAddress)
+	read.TelephoneAssistant = reconcile.KeepStrFold(prior.TelephoneAssistant, read.TelephoneAssistant)
+	read.Title = reconcile.KeepStrFold(prior.Title, read.Title)
+	read.WebPage = reconcile.KeepStrFold(prior.WebPage, read.WebPage)
+	read.WindowsEmailAddress = reconcile.KeepStrFold(prior.WindowsEmailAddress, read.WindowsEmailAddress)
 }

@@ -632,12 +632,14 @@ func (r *inboxRuleResource) Read(ctx context.Context, req resource.ReadRequest, 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -1595,4 +1597,34 @@ func (r *inboxRuleResource) reconcileState(cfg, read *inboxRuleModel) {
 	read.WithSensitivity = reconcile.KeepStr(cfg.WithSensitivity, read.WithSensitivity)
 	read.WithinSizeRangeMaximum = reconcile.KeepStr(cfg.WithinSizeRangeMaximum, read.WithinSizeRangeMaximum)
 	read.WithinSizeRangeMinimum = reconcile.KeepStr(cfg.WithinSizeRangeMinimum, read.WithinSizeRangeMinimum)
+}
+
+func (r *inboxRuleResource) reconcileRead(prior, read *inboxRuleModel) {
+	read.BulkCategory = reconcile.KeepStrFold(prior.BulkCategory, read.BulkCategory)
+	read.CopyToFolder = reconcile.KeepStrFold(prior.CopyToFolder, read.CopyToFolder)
+	read.DisplayAlert = reconcile.KeepStrFold(prior.DisplayAlert, read.DisplayAlert)
+	read.ExceptIfBulkCategory = reconcile.KeepStrFold(prior.ExceptIfBulkCategory, read.ExceptIfBulkCategory)
+	read.ExceptIfFlaggedForAction = reconcile.KeepStrFold(prior.ExceptIfFlaggedForAction, read.ExceptIfFlaggedForAction)
+	read.ExceptIfMessageTypeMatches = reconcile.KeepStrFold(prior.ExceptIfMessageTypeMatches, read.ExceptIfMessageTypeMatches)
+	read.ExceptIfReceivedAfterDate = reconcile.KeepStrFold(prior.ExceptIfReceivedAfterDate, read.ExceptIfReceivedAfterDate)
+	read.ExceptIfReceivedBeforeDate = reconcile.KeepStrFold(prior.ExceptIfReceivedBeforeDate, read.ExceptIfReceivedBeforeDate)
+	read.ExceptIfWithImportance = reconcile.KeepStrFold(prior.ExceptIfWithImportance, read.ExceptIfWithImportance)
+	read.ExceptIfWithSensitivity = reconcile.KeepStrFold(prior.ExceptIfWithSensitivity, read.ExceptIfWithSensitivity)
+	read.ExceptIfWithinSizeRangeMaximum = reconcile.KeepStrFold(prior.ExceptIfWithinSizeRangeMaximum, read.ExceptIfWithinSizeRangeMaximum)
+	read.ExceptIfWithinSizeRangeMinimum = reconcile.KeepStrFold(prior.ExceptIfWithinSizeRangeMinimum, read.ExceptIfWithinSizeRangeMinimum)
+	read.FlagMessage = reconcile.KeepStrFold(prior.FlagMessage, read.FlagMessage)
+	read.FlaggedForAction = reconcile.KeepStrFold(prior.FlaggedForAction, read.FlaggedForAction)
+	read.FromMessageId = reconcile.KeepStrFold(prior.FromMessageId, read.FromMessageId)
+	read.Mailbox = reconcile.KeepStrFold(prior.Mailbox, read.Mailbox)
+	read.MarkImportance = reconcile.KeepStrFold(prior.MarkImportance, read.MarkImportance)
+	read.MessageTypeMatches = reconcile.KeepStrFold(prior.MessageTypeMatches, read.MessageTypeMatches)
+	read.MoveToFolder = reconcile.KeepStrFold(prior.MoveToFolder, read.MoveToFolder)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.PlaySound = reconcile.KeepStrFold(prior.PlaySound, read.PlaySound)
+	read.ReceivedAfterDate = reconcile.KeepStrFold(prior.ReceivedAfterDate, read.ReceivedAfterDate)
+	read.ReceivedBeforeDate = reconcile.KeepStrFold(prior.ReceivedBeforeDate, read.ReceivedBeforeDate)
+	read.WithImportance = reconcile.KeepStrFold(prior.WithImportance, read.WithImportance)
+	read.WithSensitivity = reconcile.KeepStrFold(prior.WithSensitivity, read.WithSensitivity)
+	read.WithinSizeRangeMaximum = reconcile.KeepStrFold(prior.WithinSizeRangeMaximum, read.WithinSizeRangeMaximum)
+	read.WithinSizeRangeMinimum = reconcile.KeepStrFold(prior.WithinSizeRangeMinimum, read.WithinSizeRangeMinimum)
 }

@@ -225,12 +225,14 @@ func (r *outboundConnectorResource) Read(ctx context.Context, req resource.ReadR
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -548,4 +550,17 @@ func (r *outboundConnectorResource) reconcileState(cfg, read *outboundConnectorM
 	read.TlsSettings = reconcile.KeepStr(cfg.TlsSettings, read.TlsSettings)
 	read.UseMXRecord = reconcile.KeepBool(cfg.UseMXRecord, read.UseMXRecord)
 	read.ValidationRecipients = reconcile.KeepSet(cfg.ValidationRecipients, read.ValidationRecipients)
+}
+
+func (r *outboundConnectorResource) reconcileRead(prior, read *outboundConnectorModel) {
+	read.Comment = reconcile.KeepStrFold(prior.Comment, read.Comment)
+	read.ConnectorSource = reconcile.KeepStrFold(prior.ConnectorSource, read.ConnectorSource)
+	read.ConnectorType = reconcile.KeepStrFold(prior.ConnectorType, read.ConnectorType)
+	read.LastValidationTimestamp = reconcile.KeepStrFold(prior.LastValidationTimestamp, read.LastValidationTimestamp)
+	read.LinkForModifiedConnector = reconcile.KeepStrFold(prior.LinkForModifiedConnector, read.LinkForModifiedConnector)
+	read.MtaStsMode = reconcile.KeepStrFold(prior.MtaStsMode, read.MtaStsMode)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.SmtpDaneMode = reconcile.KeepStrFold(prior.SmtpDaneMode, read.SmtpDaneMode)
+	read.TlsDomain = reconcile.KeepStrFold(prior.TlsDomain, read.TlsDomain)
+	read.TlsSettings = reconcile.KeepStrFold(prior.TlsSettings, read.TlsSettings)
 }

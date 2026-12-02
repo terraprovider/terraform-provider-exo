@@ -464,12 +464,14 @@ func (r *mobileDeviceMailboxPolicyResource) Read(ctx context.Context, req resour
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -1195,4 +1197,21 @@ func (r *mobileDeviceMailboxPolicyResource) reconcileState(cfg, read *mobileDevi
 	read.UNCAccessEnabled = reconcile.KeepBool(cfg.UNCAccessEnabled, read.UNCAccessEnabled)
 	read.UnapprovedInROMApplicationList = reconcile.KeepSet(cfg.UnapprovedInROMApplicationList, read.UnapprovedInROMApplicationList)
 	read.WSSAccessEnabled = reconcile.KeepBool(cfg.WSSAccessEnabled, read.WSSAccessEnabled)
+}
+
+func (r *mobileDeviceMailboxPolicyResource) reconcileRead(prior, read *mobileDeviceMailboxPolicyModel) {
+	read.AllowBluetooth = reconcile.KeepStrFold(prior.AllowBluetooth, read.AllowBluetooth)
+	read.AllowSMIMEEncryptionAlgorithmNegotiation = reconcile.KeepStrFold(prior.AllowSMIMEEncryptionAlgorithmNegotiation, read.AllowSMIMEEncryptionAlgorithmNegotiation)
+	read.DevicePolicyRefreshInterval = reconcile.KeepStrFold(prior.DevicePolicyRefreshInterval, read.DevicePolicyRefreshInterval)
+	read.MaxAttachmentSize = reconcile.KeepStrFold(prior.MaxAttachmentSize, read.MaxAttachmentSize)
+	read.MaxCalendarAgeFilter = reconcile.KeepStrFold(prior.MaxCalendarAgeFilter, read.MaxCalendarAgeFilter)
+	read.MaxEmailAgeFilter = reconcile.KeepStrFold(prior.MaxEmailAgeFilter, read.MaxEmailAgeFilter)
+	read.MaxEmailBodyTruncationSize = reconcile.KeepStrFold(prior.MaxEmailBodyTruncationSize, read.MaxEmailBodyTruncationSize)
+	read.MaxEmailHTMLBodyTruncationSize = reconcile.KeepStrFold(prior.MaxEmailHTMLBodyTruncationSize, read.MaxEmailHTMLBodyTruncationSize)
+	read.MaxInactivityTimeLock = reconcile.KeepStrFold(prior.MaxInactivityTimeLock, read.MaxInactivityTimeLock)
+	read.MaxPasswordFailedAttempts = reconcile.KeepStrFold(prior.MaxPasswordFailedAttempts, read.MaxPasswordFailedAttempts)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.PasswordExpiration = reconcile.KeepStrFold(prior.PasswordExpiration, read.PasswordExpiration)
+	read.RequireEncryptionSMIMEAlgorithm = reconcile.KeepStrFold(prior.RequireEncryptionSMIMEAlgorithm, read.RequireEncryptionSMIMEAlgorithm)
+	read.RequireSignedSMIMEAlgorithm = reconcile.KeepStrFold(prior.RequireSignedSMIMEAlgorithm, read.RequireSignedSMIMEAlgorithm)
 }

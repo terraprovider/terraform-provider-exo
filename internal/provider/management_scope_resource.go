@@ -125,12 +125,14 @@ func (r *managementScopeResource) Read(ctx context.Context, req resource.ReadReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -161,7 +163,7 @@ func (r *managementScopeResource) Update(ctx context.Context, req resource.Updat
 	}
 	cfg := plan
 	reflected := reconcile.ReflectsFields(map[string]types.String{
-		"RecipientRestrictionFilter": cfg.RecipientRestrictionFilter,
+		"RecipientFilter": cfg.RecipientRestrictionFilter,
 	}, getString)
 	r.refresh(ctx, id, &plan, &resp.Diagnostics, reflected)
 	if !cfg.ID.IsUnknown() && !cfg.ID.IsNull() {
@@ -228,7 +230,7 @@ func readManagementScope(ctx context.Context, obj map[string]any, m *managementS
 	m.Identity = types.StringValue(firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name")))
 	m.Exclusive = types.BoolValue(getBool(obj, "Exclusive"))
 	m.Name = types.StringValue(getString(obj, "Name"))
-	m.RecipientRestrictionFilter = types.StringValue(getString(obj, "RecipientRestrictionFilter"))
+	m.RecipientRestrictionFilter = types.StringValue(getString(obj, "RecipientFilter"))
 	m.RecipientRoot = types.StringValue(getObjectJSON(obj, "RecipientRoot"))
 	_ = ctx
 }
@@ -238,4 +240,10 @@ func (r *managementScopeResource) reconcileState(cfg, read *managementScopeModel
 	read.Name = reconcile.KeepStr(cfg.Name, read.Name)
 	read.RecipientRestrictionFilter = reconcile.KeepStr(cfg.RecipientRestrictionFilter, read.RecipientRestrictionFilter)
 	read.RecipientRoot = reconcile.KeepStr(cfg.RecipientRoot, read.RecipientRoot)
+}
+
+func (r *managementScopeResource) reconcileRead(prior, read *managementScopeModel) {
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.RecipientRestrictionFilter = reconcile.KeepStrFold(prior.RecipientRestrictionFilter, read.RecipientRestrictionFilter)
+	read.RecipientRoot = reconcile.KeepStrFold(prior.RecipientRoot, read.RecipientRoot)
 }

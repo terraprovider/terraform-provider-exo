@@ -248,12 +248,14 @@ func (r *inboundConnectorResource) Read(ctx context.Context, req resource.ReadRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -613,4 +615,12 @@ func (r *inboundConnectorResource) reconcileState(cfg, read *inboundConnectorMod
 	read.TlsSenderCertificateName = reconcile.KeepStr(cfg.TlsSenderCertificateName, read.TlsSenderCertificateName)
 	read.TreatMessagesAsInternal = reconcile.KeepBool(cfg.TreatMessagesAsInternal, read.TreatMessagesAsInternal)
 	read.TrustedOrganizations = reconcile.KeepSet(cfg.TrustedOrganizations, read.TrustedOrganizations)
+}
+
+func (r *inboundConnectorResource) reconcileRead(prior, read *inboundConnectorModel) {
+	read.Comment = reconcile.KeepStrFold(prior.Comment, read.Comment)
+	read.ConnectorSource = reconcile.KeepStrFold(prior.ConnectorSource, read.ConnectorSource)
+	read.ConnectorType = reconcile.KeepStrFold(prior.ConnectorType, read.ConnectorType)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.TlsSenderCertificateName = reconcile.KeepStrFold(prior.TlsSenderCertificateName, read.TlsSenderCertificateName)
 }

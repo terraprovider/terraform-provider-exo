@@ -144,12 +144,14 @@ func (r *onPremisesOrganizationResource) Read(ctx context.Context, req resource.
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -306,4 +308,14 @@ func (r *onPremisesOrganizationResource) reconcileState(cfg, read *onPremisesOrg
 	read.OrganizationName = reconcile.KeepStr(cfg.OrganizationName, read.OrganizationName)
 	read.OrganizationRelationship = reconcile.KeepStr(cfg.OrganizationRelationship, read.OrganizationRelationship)
 	read.OutboundConnector = reconcile.KeepStr(cfg.OutboundConnector, read.OutboundConnector)
+}
+
+func (r *onPremisesOrganizationResource) reconcileRead(prior, read *onPremisesOrganizationModel) {
+	read.Comment = reconcile.KeepStrFold(prior.Comment, read.Comment)
+	read.InboundConnector = reconcile.KeepStrFold(prior.InboundConnector, read.InboundConnector)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.OrganizationGuid = reconcile.KeepStrFold(prior.OrganizationGuid, read.OrganizationGuid)
+	read.OrganizationName = reconcile.KeepStrFold(prior.OrganizationName, read.OrganizationName)
+	read.OrganizationRelationship = reconcile.KeepStrFold(prior.OrganizationRelationship, read.OrganizationRelationship)
+	read.OutboundConnector = reconcile.KeepStrFold(prior.OutboundConnector, read.OutboundConnector)
 }

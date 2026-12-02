@@ -170,12 +170,14 @@ func (r *mailboxAutoReplyConfigurationResource) Read(ctx context.Context, req re
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -438,4 +440,15 @@ func (r *mailboxAutoReplyConfigurationResource) reconcileState(cfg, read *mailbo
 	read.InternalMessage = reconcile.KeepStr(cfg.InternalMessage, read.InternalMessage)
 	read.OOFEventSubject = reconcile.KeepStr(cfg.OOFEventSubject, read.OOFEventSubject)
 	read.StartTime = reconcile.KeepStr(cfg.StartTime, read.StartTime)
+}
+
+func (r *mailboxAutoReplyConfigurationResource) reconcileRead(prior, read *mailboxAutoReplyConfigurationModel) {
+	read.AutoReplyState = reconcile.KeepStrFold(prior.AutoReplyState, read.AutoReplyState)
+	read.DeclineMeetingMessage = reconcile.KeepStrFold(prior.DeclineMeetingMessage, read.DeclineMeetingMessage)
+	read.EndTime = reconcile.KeepStrFold(prior.EndTime, read.EndTime)
+	read.ExternalAudience = reconcile.KeepStrFold(prior.ExternalAudience, read.ExternalAudience)
+	read.ExternalMessage = reconcile.KeepStrFold(prior.ExternalMessage, read.ExternalMessage)
+	read.InternalMessage = reconcile.KeepStrFold(prior.InternalMessage, read.InternalMessage)
+	read.OOFEventSubject = reconcile.KeepStrFold(prior.OOFEventSubject, read.OOFEventSubject)
+	read.StartTime = reconcile.KeepStrFold(prior.StartTime, read.StartTime)
 }

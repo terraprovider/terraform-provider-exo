@@ -182,12 +182,14 @@ func (r *reportScheduleResource) Read(ctx context.Context, req resource.ReadRequ
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -384,4 +386,22 @@ func (r *reportScheduleResource) reconcileState(cfg, read *reportScheduleModel) 
 	read.SenderAddress = reconcile.KeepStr(cfg.SenderAddress, read.SenderAddress)
 	read.StartDate = reconcile.KeepStr(cfg.StartDate, read.StartDate)
 	read.TransportRuleId = reconcile.KeepStr(cfg.TransportRuleId, read.TransportRuleId)
+}
+
+func (r *reportScheduleResource) reconcileRead(prior, read *reportScheduleModel) {
+	read.Direction = reconcile.KeepStrFold(prior.Direction, read.Direction)
+	read.DlpRuleId = reconcile.KeepStrFold(prior.DlpRuleId, read.DlpRuleId)
+	read.EncryptionTemplate = reconcile.KeepStrFold(prior.EncryptionTemplate, read.EncryptionTemplate)
+	read.EncryptionType = reconcile.KeepStrFold(prior.EncryptionType, read.EncryptionType)
+	read.ExpiryDate = reconcile.KeepStrFold(prior.ExpiryDate, read.ExpiryDate)
+	read.Locale = reconcile.KeepStrFold(prior.Locale, read.Locale)
+	read.NotificationEmail = reconcile.KeepStrFold(prior.NotificationEmail, read.NotificationEmail)
+	read.RecipientAddress = reconcile.KeepStrFold(prior.RecipientAddress, read.RecipientAddress)
+	read.ReportFrequency = reconcile.KeepStrFold(prior.ReportFrequency, read.ReportFrequency)
+	read.ReportType = reconcile.KeepStrFold(prior.ReportType, read.ReportType)
+	read.ScheduleID = reconcile.KeepStrFold(prior.ScheduleID, read.ScheduleID)
+	read.ScheduleName = reconcile.KeepStrFold(prior.ScheduleName, read.ScheduleName)
+	read.SenderAddress = reconcile.KeepStrFold(prior.SenderAddress, read.SenderAddress)
+	read.StartDate = reconcile.KeepStrFold(prior.StartDate, read.StartDate)
+	read.TransportRuleId = reconcile.KeepStrFold(prior.TransportRuleId, read.TransportRuleId)
 }

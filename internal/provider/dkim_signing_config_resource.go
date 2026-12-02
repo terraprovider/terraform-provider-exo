@@ -140,12 +140,14 @@ func (r *dkimSigningConfigResource) Read(ctx context.Context, req resource.ReadR
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -288,4 +290,11 @@ func (r *dkimSigningConfigResource) reconcileState(cfg, read *dkimSigningConfigM
 	if read.PublishTxtRecords.IsUnknown() {
 		read.PublishTxtRecords = types.BoolNull()
 	}
+}
+
+func (r *dkimSigningConfigResource) reconcileRead(prior, read *dkimSigningConfigModel) {
+	read.AdminDisplayName = reconcile.KeepStrFold(prior.AdminDisplayName, read.AdminDisplayName)
+	read.BodyCanonicalization = reconcile.KeepStrFold(prior.BodyCanonicalization, read.BodyCanonicalization)
+	read.DomainName = reconcile.KeepStrFold(prior.DomainName, read.DomainName)
+	read.HeaderCanonicalization = reconcile.KeepStrFold(prior.HeaderCanonicalization, read.HeaderCanonicalization)
 }

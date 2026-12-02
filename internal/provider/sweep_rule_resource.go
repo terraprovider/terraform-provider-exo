@@ -160,12 +160,14 @@ func (r *sweepRuleResource) Read(ctx context.Context, req resource.ReadRequest, 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -338,4 +340,14 @@ func (r *sweepRuleResource) reconcileState(cfg, read *sweepRuleModel) {
 	read.Sender = reconcile.KeepStr(cfg.Sender, read.Sender)
 	read.SourceFolder = reconcile.KeepStr(cfg.SourceFolder, read.SourceFolder)
 	read.SystemCategory = reconcile.KeepStr(cfg.SystemCategory, read.SystemCategory)
+}
+
+func (r *sweepRuleResource) reconcileRead(prior, read *sweepRuleModel) {
+	read.DestinationFolder = reconcile.KeepStrFold(prior.DestinationFolder, read.DestinationFolder)
+	read.Mailbox = reconcile.KeepStrFold(prior.Mailbox, read.Mailbox)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.Provider = reconcile.KeepStrFold(prior.Provider, read.Provider)
+	read.Sender = reconcile.KeepStrFold(prior.Sender, read.Sender)
+	read.SourceFolder = reconcile.KeepStrFold(prior.SourceFolder, read.SourceFolder)
+	read.SystemCategory = reconcile.KeepStrFold(prior.SystemCategory, read.SystemCategory)
 }

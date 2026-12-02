@@ -127,12 +127,14 @@ func (r *applicationAccessPolicyResource) Read(ctx context.Context, req resource
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -235,4 +237,10 @@ func (r *applicationAccessPolicyResource) reconcileState(cfg, read *applicationA
 	read.AppId = reconcile.KeepSet(cfg.AppId, read.AppId)
 	read.Description = reconcile.KeepStr(cfg.Description, read.Description)
 	read.PolicyScopeGroupId = reconcile.KeepStr(cfg.PolicyScopeGroupId, read.PolicyScopeGroupId)
+}
+
+func (r *applicationAccessPolicyResource) reconcileRead(prior, read *applicationAccessPolicyModel) {
+	read.AccessRight = reconcile.KeepStrFold(prior.AccessRight, read.AccessRight)
+	read.Description = reconcile.KeepStrFold(prior.Description, read.Description)
+	read.PolicyScopeGroupId = reconcile.KeepStrFold(prior.PolicyScopeGroupId, read.PolicyScopeGroupId)
 }

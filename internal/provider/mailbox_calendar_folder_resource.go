@@ -147,12 +147,14 @@ func (r *mailboxCalendarFolderResource) Read(ctx context.Context, req resource.R
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -384,4 +386,11 @@ func (r *mailboxCalendarFolderResource) reconcileState(cfg, read *mailboxCalenda
 	read.SetAsSharingSource = reconcile.KeepBool(cfg.SetAsSharingSource, read.SetAsSharingSource)
 	read.SharedCalendarSyncStartDate = reconcile.KeepStr(cfg.SharedCalendarSyncStartDate, read.SharedCalendarSyncStartDate)
 	read.UseHttps = reconcile.KeepBool(cfg.UseHttps, read.UseHttps)
+}
+
+func (r *mailboxCalendarFolderResource) reconcileRead(prior, read *mailboxCalendarFolderModel) {
+	read.DetailLevel = reconcile.KeepStrFold(prior.DetailLevel, read.DetailLevel)
+	read.PublishDateRangeFrom = reconcile.KeepStrFold(prior.PublishDateRangeFrom, read.PublishDateRangeFrom)
+	read.PublishDateRangeTo = reconcile.KeepStrFold(prior.PublishDateRangeTo, read.PublishDateRangeTo)
+	read.SharedCalendarSyncStartDate = reconcile.KeepStrFold(prior.SharedCalendarSyncStartDate, read.SharedCalendarSyncStartDate)
 }

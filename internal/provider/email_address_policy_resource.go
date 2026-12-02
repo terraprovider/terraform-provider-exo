@@ -140,12 +140,14 @@ func (r *emailAddressPolicyResource) Read(ctx context.Context, req resource.Read
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -275,4 +277,11 @@ func (r *emailAddressPolicyResource) reconcileState(cfg, read *emailAddressPolic
 	read.ManagedByFilter = reconcile.KeepStr(cfg.ManagedByFilter, read.ManagedByFilter)
 	read.Name = reconcile.KeepStr(cfg.Name, read.Name)
 	read.Priority = reconcile.KeepStr(cfg.Priority, read.Priority)
+}
+
+func (r *emailAddressPolicyResource) reconcileRead(prior, read *emailAddressPolicyModel) {
+	read.EnabledPrimarySMTPAddressTemplate = reconcile.KeepStrFold(prior.EnabledPrimarySMTPAddressTemplate, read.EnabledPrimarySMTPAddressTemplate)
+	read.ManagedByFilter = reconcile.KeepStrFold(prior.ManagedByFilter, read.ManagedByFilter)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.Priority = reconcile.KeepStrFold(prior.Priority, read.Priority)
 }

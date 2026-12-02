@@ -144,12 +144,14 @@ func (r *acceptedDomainResource) Read(ctx context.Context, req resource.ReadRequ
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -377,4 +379,9 @@ func (r *acceptedDomainResource) reconcileState(cfg, read *acceptedDomainModel) 
 	read.OutboundOnly = reconcile.KeepBool(cfg.OutboundOnly, read.OutboundOnly)
 	read.SendingFromDomainDisabled = reconcile.KeepBool(cfg.SendingFromDomainDisabled, read.SendingFromDomainDisabled)
 	read.SendingToDomainDisabled = reconcile.KeepBool(cfg.SendingToDomainDisabled, read.SendingToDomainDisabled)
+}
+
+func (r *acceptedDomainResource) reconcileRead(prior, read *acceptedDomainModel) {
+	read.DomainType = reconcile.KeepStrFold(prior.DomainType, read.DomainType)
+	read.MailFlowRegion = reconcile.KeepStrFold(prior.MailFlowRegion, read.MailFlowRegion)
 }

@@ -457,12 +457,14 @@ func (r *activeSyncMailboxPolicyResource) Read(ctx context.Context, req resource
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -1175,4 +1177,21 @@ func (r *activeSyncMailboxPolicyResource) reconcileState(cfg, read *activeSyncMa
 	read.UNCAccessEnabled = reconcile.KeepBool(cfg.UNCAccessEnabled, read.UNCAccessEnabled)
 	read.UnapprovedInROMApplicationList = reconcile.KeepSet(cfg.UnapprovedInROMApplicationList, read.UnapprovedInROMApplicationList)
 	read.WSSAccessEnabled = reconcile.KeepBool(cfg.WSSAccessEnabled, read.WSSAccessEnabled)
+}
+
+func (r *activeSyncMailboxPolicyResource) reconcileRead(prior, read *activeSyncMailboxPolicyModel) {
+	read.AllowBluetooth = reconcile.KeepStrFold(prior.AllowBluetooth, read.AllowBluetooth)
+	read.AllowSMIMEEncryptionAlgorithmNegotiation = reconcile.KeepStrFold(prior.AllowSMIMEEncryptionAlgorithmNegotiation, read.AllowSMIMEEncryptionAlgorithmNegotiation)
+	read.DevicePasswordExpiration = reconcile.KeepStrFold(prior.DevicePasswordExpiration, read.DevicePasswordExpiration)
+	read.DevicePolicyRefreshInterval = reconcile.KeepStrFold(prior.DevicePolicyRefreshInterval, read.DevicePolicyRefreshInterval)
+	read.MaxAttachmentSize = reconcile.KeepStrFold(prior.MaxAttachmentSize, read.MaxAttachmentSize)
+	read.MaxCalendarAgeFilter = reconcile.KeepStrFold(prior.MaxCalendarAgeFilter, read.MaxCalendarAgeFilter)
+	read.MaxDevicePasswordFailedAttempts = reconcile.KeepStrFold(prior.MaxDevicePasswordFailedAttempts, read.MaxDevicePasswordFailedAttempts)
+	read.MaxEmailAgeFilter = reconcile.KeepStrFold(prior.MaxEmailAgeFilter, read.MaxEmailAgeFilter)
+	read.MaxEmailBodyTruncationSize = reconcile.KeepStrFold(prior.MaxEmailBodyTruncationSize, read.MaxEmailBodyTruncationSize)
+	read.MaxEmailHTMLBodyTruncationSize = reconcile.KeepStrFold(prior.MaxEmailHTMLBodyTruncationSize, read.MaxEmailHTMLBodyTruncationSize)
+	read.MaxInactivityTimeDeviceLock = reconcile.KeepStrFold(prior.MaxInactivityTimeDeviceLock, read.MaxInactivityTimeDeviceLock)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.RequireEncryptionSMIMEAlgorithm = reconcile.KeepStrFold(prior.RequireEncryptionSMIMEAlgorithm, read.RequireEncryptionSMIMEAlgorithm)
+	read.RequireSignedSMIMEAlgorithm = reconcile.KeepStrFold(prior.RequireSignedSMIMEAlgorithm, read.RequireSignedSMIMEAlgorithm)
 }

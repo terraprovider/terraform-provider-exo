@@ -351,12 +351,14 @@ func (r *antiPhishPolicyResource) Read(ctx context.Context, req resource.ReadReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -867,4 +869,24 @@ func (r *antiPhishPolicyResource) reconcileState(cfg, read *antiPhishPolicyModel
 	read.TargetedUserQuarantineTag = reconcile.KeepStr(cfg.TargetedUserQuarantineTag, read.TargetedUserQuarantineTag)
 	read.TargetedUsersToProtect = reconcile.KeepSet(cfg.TargetedUsersToProtect, read.TargetedUsersToProtect)
 	read.UnusualCharactersSafetyTipsCustomText = reconcile.KeepStr(cfg.UnusualCharactersSafetyTipsCustomText, read.UnusualCharactersSafetyTipsCustomText)
+}
+
+func (r *antiPhishPolicyResource) reconcileRead(prior, read *antiPhishPolicyModel) {
+	read.AdminDisplayName = reconcile.KeepStrFold(prior.AdminDisplayName, read.AdminDisplayName)
+	read.AuthenticationFailAction = reconcile.KeepStrFold(prior.AuthenticationFailAction, read.AuthenticationFailAction)
+	read.DmarcQuarantineAction = reconcile.KeepStrFold(prior.DmarcQuarantineAction, read.DmarcQuarantineAction)
+	read.DmarcRejectAction = reconcile.KeepStrFold(prior.DmarcRejectAction, read.DmarcRejectAction)
+	read.ImpersonationProtectionState = reconcile.KeepStrFold(prior.ImpersonationProtectionState, read.ImpersonationProtectionState)
+	read.MailboxIntelligenceProtectionAction = reconcile.KeepStrFold(prior.MailboxIntelligenceProtectionAction, read.MailboxIntelligenceProtectionAction)
+	read.MailboxIntelligenceQuarantineTag = reconcile.KeepStrFold(prior.MailboxIntelligenceQuarantineTag, read.MailboxIntelligenceQuarantineTag)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.PolicyTag = reconcile.KeepStrFold(prior.PolicyTag, read.PolicyTag)
+	read.RecommendedPolicyType = reconcile.KeepStrFold(prior.RecommendedPolicyType, read.RecommendedPolicyType)
+	read.SimilarUsersSafetyTipsCustomText = reconcile.KeepStrFold(prior.SimilarUsersSafetyTipsCustomText, read.SimilarUsersSafetyTipsCustomText)
+	read.SpoofQuarantineTag = reconcile.KeepStrFold(prior.SpoofQuarantineTag, read.SpoofQuarantineTag)
+	read.TargetedDomainProtectionAction = reconcile.KeepStrFold(prior.TargetedDomainProtectionAction, read.TargetedDomainProtectionAction)
+	read.TargetedDomainQuarantineTag = reconcile.KeepStrFold(prior.TargetedDomainQuarantineTag, read.TargetedDomainQuarantineTag)
+	read.TargetedUserProtectionAction = reconcile.KeepStrFold(prior.TargetedUserProtectionAction, read.TargetedUserProtectionAction)
+	read.TargetedUserQuarantineTag = reconcile.KeepStrFold(prior.TargetedUserQuarantineTag, read.TargetedUserQuarantineTag)
+	read.UnusualCharactersSafetyTipsCustomText = reconcile.KeepStrFold(prior.UnusualCharactersSafetyTipsCustomText, read.UnusualCharactersSafetyTipsCustomText)
 }

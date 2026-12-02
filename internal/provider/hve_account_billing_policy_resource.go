@@ -98,12 +98,14 @@ func (r *hVEAccountBillingPolicyResource) Read(ctx context.Context, req resource
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -225,4 +227,8 @@ func readHVEAccountBillingPolicy(ctx context.Context, obj map[string]any, m *hVE
 
 func (r *hVEAccountBillingPolicyResource) reconcileState(cfg, read *hVEAccountBillingPolicyModel) {
 	read.BillingPolicyId = reconcile.KeepStr(cfg.BillingPolicyId, read.BillingPolicyId)
+}
+
+func (r *hVEAccountBillingPolicyResource) reconcileRead(prior, read *hVEAccountBillingPolicyModel) {
+	read.BillingPolicyId = reconcile.KeepStrFold(prior.BillingPolicyId, read.BillingPolicyId)
 }

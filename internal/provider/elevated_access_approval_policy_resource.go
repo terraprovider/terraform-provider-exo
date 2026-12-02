@@ -129,12 +129,14 @@ func (r *elevatedAccessApprovalPolicyResource) Read(ctx context.Context, req res
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -244,4 +246,12 @@ func (r *elevatedAccessApprovalPolicyResource) reconcileState(cfg, read *elevate
 	read.Role = reconcile.KeepStr(cfg.Role, read.Role)
 	read.RoleGroup = reconcile.KeepStr(cfg.RoleGroup, read.RoleGroup)
 	read.Task = reconcile.KeepStr(cfg.Task, read.Task)
+}
+
+func (r *elevatedAccessApprovalPolicyResource) reconcileRead(prior, read *elevatedAccessApprovalPolicyModel) {
+	read.ApprovalType = reconcile.KeepStrFold(prior.ApprovalType, read.ApprovalType)
+	read.ApproverGroup = reconcile.KeepStrFold(prior.ApproverGroup, read.ApproverGroup)
+	read.Role = reconcile.KeepStrFold(prior.Role, read.Role)
+	read.RoleGroup = reconcile.KeepStrFold(prior.RoleGroup, read.RoleGroup)
+	read.Task = reconcile.KeepStrFold(prior.Task, read.Task)
 }

@@ -262,12 +262,14 @@ func (r *clientAccessRuleResource) Read(ctx context.Context, req resource.ReadRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -608,4 +610,11 @@ func (r *clientAccessRuleResource) reconcileState(cfg, read *clientAccessRuleMod
 	read.Scope = reconcile.KeepStr(cfg.Scope, read.Scope)
 	read.UserRecipientFilter = reconcile.KeepStr(cfg.UserRecipientFilter, read.UserRecipientFilter)
 	read.UsernameMatchesAnyOfPatterns = reconcile.KeepSet(cfg.UsernameMatchesAnyOfPatterns, read.UsernameMatchesAnyOfPatterns)
+}
+
+func (r *clientAccessRuleResource) reconcileRead(prior, read *clientAccessRuleModel) {
+	read.Action = reconcile.KeepStrFold(prior.Action, read.Action)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.Scope = reconcile.KeepStrFold(prior.Scope, read.Scope)
+	read.UserRecipientFilter = reconcile.KeepStrFold(prior.UserRecipientFilter, read.UserRecipientFilter)
 }

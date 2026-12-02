@@ -538,12 +538,14 @@ func (r *mailPublicFolderResource) Read(ctx context.Context, req resource.ReadRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -1333,4 +1335,37 @@ func (r *mailPublicFolderResource) reconcileState(cfg, read *mailPublicFolderMod
 	read.SendModerationNotifications = reconcile.KeepStr(cfg.SendModerationNotifications, read.SendModerationNotifications)
 	read.SimpleDisplayName = reconcile.KeepStr(cfg.SimpleDisplayName, read.SimpleDisplayName)
 	read.WindowsEmailAddress = reconcile.KeepStr(cfg.WindowsEmailAddress, read.WindowsEmailAddress)
+}
+
+func (r *mailPublicFolderResource) reconcileRead(prior, read *mailPublicFolderModel) {
+	read.Alias = reconcile.KeepStrFold(prior.Alias, read.Alias)
+	read.CustomAttribute1 = reconcile.KeepStrFold(prior.CustomAttribute1, read.CustomAttribute1)
+	read.CustomAttribute10 = reconcile.KeepStrFold(prior.CustomAttribute10, read.CustomAttribute10)
+	read.CustomAttribute11 = reconcile.KeepStrFold(prior.CustomAttribute11, read.CustomAttribute11)
+	read.CustomAttribute12 = reconcile.KeepStrFold(prior.CustomAttribute12, read.CustomAttribute12)
+	read.CustomAttribute13 = reconcile.KeepStrFold(prior.CustomAttribute13, read.CustomAttribute13)
+	read.CustomAttribute14 = reconcile.KeepStrFold(prior.CustomAttribute14, read.CustomAttribute14)
+	read.CustomAttribute15 = reconcile.KeepStrFold(prior.CustomAttribute15, read.CustomAttribute15)
+	read.CustomAttribute2 = reconcile.KeepStrFold(prior.CustomAttribute2, read.CustomAttribute2)
+	read.CustomAttribute3 = reconcile.KeepStrFold(prior.CustomAttribute3, read.CustomAttribute3)
+	read.CustomAttribute4 = reconcile.KeepStrFold(prior.CustomAttribute4, read.CustomAttribute4)
+	read.CustomAttribute5 = reconcile.KeepStrFold(prior.CustomAttribute5, read.CustomAttribute5)
+	read.CustomAttribute6 = reconcile.KeepStrFold(prior.CustomAttribute6, read.CustomAttribute6)
+	read.CustomAttribute7 = reconcile.KeepStrFold(prior.CustomAttribute7, read.CustomAttribute7)
+	read.CustomAttribute8 = reconcile.KeepStrFold(prior.CustomAttribute8, read.CustomAttribute8)
+	read.CustomAttribute9 = reconcile.KeepStrFold(prior.CustomAttribute9, read.CustomAttribute9)
+	read.DisplayName = reconcile.KeepStrFold(prior.DisplayName, read.DisplayName)
+	read.EntryId = reconcile.KeepStrFold(prior.EntryId, read.EntryId)
+	read.ExternalEmailAddress = reconcile.KeepStrFold(prior.ExternalEmailAddress, read.ExternalEmailAddress)
+	read.ForwardingAddress = reconcile.KeepStrFold(prior.ForwardingAddress, read.ForwardingAddress)
+	read.MailTip = reconcile.KeepStrFold(prior.MailTip, read.MailTip)
+	read.MaxReceiveSize = reconcile.KeepStrFold(prior.MaxReceiveSize, read.MaxReceiveSize)
+	read.MaxSendSize = reconcile.KeepStrFold(prior.MaxSendSize, read.MaxSendSize)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.OnPremisesObjectId = reconcile.KeepStrFold(prior.OnPremisesObjectId, read.OnPremisesObjectId)
+	read.PhoneticDisplayName = reconcile.KeepStrFold(prior.PhoneticDisplayName, read.PhoneticDisplayName)
+	read.PrimarySmtpAddress = reconcile.KeepStrFold(prior.PrimarySmtpAddress, read.PrimarySmtpAddress)
+	read.SendModerationNotifications = reconcile.KeepStrFold(prior.SendModerationNotifications, read.SendModerationNotifications)
+	read.SimpleDisplayName = reconcile.KeepStrFold(prior.SimpleDisplayName, read.SimpleDisplayName)
+	read.WindowsEmailAddress = reconcile.KeepStrFold(prior.WindowsEmailAddress, read.WindowsEmailAddress)
 }

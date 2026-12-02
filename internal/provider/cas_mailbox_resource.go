@@ -374,12 +374,14 @@ func (r *cASMailboxResource) Read(ctx context.Context, req resource.ReadRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -1043,4 +1045,12 @@ func (r *cASMailboxResource) reconcileState(cfg, read *cASMailboxModel) {
 	read.ShowGalAsDefaultView = reconcile.KeepBool(cfg.ShowGalAsDefaultView, read.ShowGalAsDefaultView)
 	read.SmtpClientAuthenticationDisabled = reconcile.KeepBool(cfg.SmtpClientAuthenticationDisabled, read.SmtpClientAuthenticationDisabled)
 	read.UniversalOutlookEnabled = reconcile.KeepBool(cfg.UniversalOutlookEnabled, read.UniversalOutlookEnabled)
+}
+
+func (r *cASMailboxResource) reconcileRead(prior, read *cASMailboxModel) {
+	read.ActiveSyncMailboxPolicy = reconcile.KeepStrFold(prior.ActiveSyncMailboxPolicy, read.ActiveSyncMailboxPolicy)
+	read.EwsApplicationAccessPolicy = reconcile.KeepStrFold(prior.EwsApplicationAccessPolicy, read.EwsApplicationAccessPolicy)
+	read.ImapMessagesRetrievalMimeFormat = reconcile.KeepStrFold(prior.ImapMessagesRetrievalMimeFormat, read.ImapMessagesRetrievalMimeFormat)
+	read.OwaMailboxPolicy = reconcile.KeepStrFold(prior.OwaMailboxPolicy, read.OwaMailboxPolicy)
+	read.PopMessagesRetrievalMimeFormat = reconcile.KeepStrFold(prior.PopMessagesRetrievalMimeFormat, read.PopMessagesRetrievalMimeFormat)
 }

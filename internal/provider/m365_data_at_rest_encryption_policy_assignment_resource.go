@@ -97,12 +97,14 @@ func (r *m365DataAtRestEncryptionPolicyAssignmentResource) Read(ctx context.Cont
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -221,4 +223,8 @@ func readM365DataAtRestEncryptionPolicyAssignment(ctx context.Context, obj map[s
 
 func (r *m365DataAtRestEncryptionPolicyAssignmentResource) reconcileState(cfg, read *m365DataAtRestEncryptionPolicyAssignmentModel) {
 	read.DataEncryptionPolicy = reconcile.KeepStr(cfg.DataEncryptionPolicy, read.DataEncryptionPolicy)
+}
+
+func (r *m365DataAtRestEncryptionPolicyAssignmentResource) reconcileRead(prior, read *m365DataAtRestEncryptionPolicyAssignmentModel) {
+	read.DataEncryptionPolicy = reconcile.KeepStrFold(prior.DataEncryptionPolicy, read.DataEncryptionPolicy)
 }

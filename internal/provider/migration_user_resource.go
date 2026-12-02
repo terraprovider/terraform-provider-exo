@@ -121,12 +121,14 @@ func (r *migrationUserResource) Read(ctx context.Context, req resource.ReadReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -300,4 +302,10 @@ func (r *migrationUserResource) reconcileState(cfg, read *migrationUserModel) {
 	read.Partition = reconcile.KeepStr(cfg.Partition, read.Partition)
 	read.StartAfter = reconcile.KeepStr(cfg.StartAfter, read.StartAfter)
 	read.SyncNow = reconcile.KeepBool(cfg.SyncNow, read.SyncNow)
+}
+
+func (r *migrationUserResource) reconcileRead(prior, read *migrationUserModel) {
+	read.CompleteAfter = reconcile.KeepStrFold(prior.CompleteAfter, read.CompleteAfter)
+	read.Partition = reconcile.KeepStrFold(prior.Partition, read.Partition)
+	read.StartAfter = reconcile.KeepStrFold(prior.StartAfter, read.StartAfter)
 }

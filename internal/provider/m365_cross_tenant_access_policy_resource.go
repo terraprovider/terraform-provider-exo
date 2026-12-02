@@ -102,12 +102,14 @@ func (r *m365CrossTenantAccessPolicyResource) Read(ctx context.Context, req reso
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -235,4 +237,9 @@ func readM365CrossTenantAccessPolicy(ctx context.Context, obj map[string]any, m 
 func (r *m365CrossTenantAccessPolicyResource) reconcileState(cfg, read *m365CrossTenantAccessPolicyModel) {
 	read.AuthorizationPolicy = reconcile.KeepStr(cfg.AuthorizationPolicy, read.AuthorizationPolicy)
 	read.ObjectId = reconcile.KeepStr(cfg.ObjectId, read.ObjectId)
+}
+
+func (r *m365CrossTenantAccessPolicyResource) reconcileRead(prior, read *m365CrossTenantAccessPolicyModel) {
+	read.AuthorizationPolicy = reconcile.KeepStrFold(prior.AuthorizationPolicy, read.AuthorizationPolicy)
+	read.ObjectId = reconcile.KeepStrFold(prior.ObjectId, read.ObjectId)
 }

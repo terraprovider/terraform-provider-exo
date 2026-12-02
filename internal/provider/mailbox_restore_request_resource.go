@@ -295,12 +295,14 @@ func (r *mailboxRestoreRequestResource) Read(ctx context.Context, req resource.R
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -553,4 +555,33 @@ func (r *mailboxRestoreRequestResource) reconcileState(cfg, read *mailboxRestore
 	read.TargetRootFolder = reconcile.KeepStr(cfg.TargetRootFolder, read.TargetRootFolder)
 	read.TargetType = reconcile.KeepStr(cfg.TargetType, read.TargetType)
 	read.TargetWlmLevel = reconcile.KeepStr(cfg.TargetWlmLevel, read.TargetWlmLevel)
+}
+
+func (r *mailboxRestoreRequestResource) reconcileRead(prior, read *mailboxRestoreRequestModel) {
+	read.AssociatedMessagesCopyOption = reconcile.KeepStrFold(prior.AssociatedMessagesCopyOption, read.AssociatedMessagesCopyOption)
+	read.BatchName = reconcile.KeepStrFold(prior.BatchName, read.BatchName)
+	read.CompletedRequestAgeLimit = reconcile.KeepStrFold(prior.CompletedRequestAgeLimit, read.CompletedRequestAgeLimit)
+	read.ConflictResolutionOption = reconcile.KeepStrFold(prior.ConflictResolutionOption, read.ConflictResolutionOption)
+	read.ContentFilter = reconcile.KeepStrFold(prior.ContentFilter, read.ContentFilter)
+	read.ContentFilterLanguage = reconcile.KeepStrFold(prior.ContentFilterLanguage, read.ContentFilterLanguage)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.Priority = reconcile.KeepStrFold(prior.Priority, read.Priority)
+	read.RemoteCredential = reconcile.KeepStrFold(prior.RemoteCredential, read.RemoteCredential)
+	read.RemoteDatabaseGuid = reconcile.KeepStrFold(prior.RemoteDatabaseGuid, read.RemoteDatabaseGuid)
+	read.RemoteHostName = reconcile.KeepStrFold(prior.RemoteHostName, read.RemoteHostName)
+	read.RemoteRestoreType = reconcile.KeepStrFold(prior.RemoteRestoreType, read.RemoteRestoreType)
+	read.RequestExpiryInterval = reconcile.KeepStrFold(prior.RequestExpiryInterval, read.RequestExpiryInterval)
+	read.SkippedItemApprovalTime = reconcile.KeepStrFold(prior.SkippedItemApprovalTime, read.SkippedItemApprovalTime)
+	read.SourceEndpoint = reconcile.KeepStrFold(prior.SourceEndpoint, read.SourceEndpoint)
+	read.SourceExchangeGuid = reconcile.KeepStrFold(prior.SourceExchangeGuid, read.SourceExchangeGuid)
+	read.SourceMailbox = reconcile.KeepStrFold(prior.SourceMailbox, read.SourceMailbox)
+	read.SourceRootFolder = reconcile.KeepStrFold(prior.SourceRootFolder, read.SourceRootFolder)
+	read.SourceStoreMailbox = reconcile.KeepStrFold(prior.SourceStoreMailbox, read.SourceStoreMailbox)
+	read.SourceTenant = reconcile.KeepStrFold(prior.SourceTenant, read.SourceTenant)
+	read.SourceWlmLevel = reconcile.KeepStrFold(prior.SourceWlmLevel, read.SourceWlmLevel)
+	read.SuspendComment = reconcile.KeepStrFold(prior.SuspendComment, read.SuspendComment)
+	read.TargetMailbox = reconcile.KeepStrFold(prior.TargetMailbox, read.TargetMailbox)
+	read.TargetRootFolder = reconcile.KeepStrFold(prior.TargetRootFolder, read.TargetRootFolder)
+	read.TargetType = reconcile.KeepStrFold(prior.TargetType, read.TargetType)
+	read.TargetWlmLevel = reconcile.KeepStrFold(prior.TargetWlmLevel, read.TargetWlmLevel)
 }

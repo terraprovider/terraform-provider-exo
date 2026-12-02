@@ -134,12 +134,14 @@ func (r *intraOrganizationConnectorResource) Read(ctx context.Context, req resou
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -287,4 +289,10 @@ func (r *intraOrganizationConnectorResource) reconcileState(cfg, read *intraOrga
 	read.Name = reconcile.KeepStr(cfg.Name, read.Name)
 	read.TargetAddressDomains = reconcile.KeepSet(cfg.TargetAddressDomains, read.TargetAddressDomains)
 	read.TargetSharingEpr = reconcile.KeepStr(cfg.TargetSharingEpr, read.TargetSharingEpr)
+}
+
+func (r *intraOrganizationConnectorResource) reconcileRead(prior, read *intraOrganizationConnectorModel) {
+	read.DiscoveryEndpoint = reconcile.KeepStrFold(prior.DiscoveryEndpoint, read.DiscoveryEndpoint)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.TargetSharingEpr = reconcile.KeepStrFold(prior.TargetSharingEpr, read.TargetSharingEpr)
 }

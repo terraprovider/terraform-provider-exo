@@ -180,12 +180,14 @@ func (r *placeMailboxResource) Read(ctx context.Context, req resource.ReadReques
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -361,4 +363,21 @@ func (r *placeMailboxResource) reconcileState(cfg, read *placeMailboxModel) {
 	read.ResourceType = reconcile.KeepStr(cfg.ResourceType, read.ResourceType)
 	read.StateOrProvince = reconcile.KeepStr(cfg.StateOrProvince, read.StateOrProvince)
 	read.StreetAddress = reconcile.KeepStr(cfg.StreetAddress, read.StreetAddress)
+}
+
+func (r *placeMailboxResource) reconcileRead(prior, read *placeMailboxModel) {
+	read.Alias = reconcile.KeepStrFold(prior.Alias, read.Alias)
+	read.BookingPolicy = reconcile.KeepStrFold(prior.BookingPolicy, read.BookingPolicy)
+	read.City = reconcile.KeepStrFold(prior.City, read.City)
+	read.CountryOrRegion = reconcile.KeepStrFold(prior.CountryOrRegion, read.CountryOrRegion)
+	read.DisplayName = reconcile.KeepStrFold(prior.DisplayName, read.DisplayName)
+	read.ExternalDirectoryObjectId = reconcile.KeepStrFold(prior.ExternalDirectoryObjectId, read.ExternalDirectoryObjectId)
+	read.GeoCoordinates = reconcile.KeepStrFold(prior.GeoCoordinates, read.GeoCoordinates)
+	read.Organization = reconcile.KeepStrFold(prior.Organization, read.Organization)
+	read.Phone = reconcile.KeepStrFold(prior.Phone, read.Phone)
+	read.PostalCode = reconcile.KeepStrFold(prior.PostalCode, read.PostalCode)
+	read.ResourceCapacity = reconcile.KeepStrFold(prior.ResourceCapacity, read.ResourceCapacity)
+	read.ResourceType = reconcile.KeepStrFold(prior.ResourceType, read.ResourceType)
+	read.StateOrProvince = reconcile.KeepStrFold(prior.StateOrProvince, read.StateOrProvince)
+	read.StreetAddress = reconcile.KeepStrFold(prior.StreetAddress, read.StreetAddress)
 }

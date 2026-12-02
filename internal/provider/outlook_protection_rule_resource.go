@@ -155,12 +155,14 @@ func (r *outlookProtectionRuleResource) Read(ctx context.Context, req resource.R
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -347,4 +349,10 @@ func (r *outlookProtectionRuleResource) reconcileState(cfg, read *outlookProtect
 	read.SentTo = reconcile.KeepSet(cfg.SentTo, read.SentTo)
 	read.SentToScope = reconcile.KeepStr(cfg.SentToScope, read.SentToScope)
 	read.UserCanOverride = reconcile.KeepBool(cfg.UserCanOverride, read.UserCanOverride)
+}
+
+func (r *outlookProtectionRuleResource) reconcileRead(prior, read *outlookProtectionRuleModel) {
+	read.ApplyRightsProtectionTemplate = reconcile.KeepStrFold(prior.ApplyRightsProtectionTemplate, read.ApplyRightsProtectionTemplate)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.SentToScope = reconcile.KeepStrFold(prior.SentToScope, read.SentToScope)
 }

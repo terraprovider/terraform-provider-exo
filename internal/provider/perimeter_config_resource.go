@@ -121,12 +121,14 @@ func (r *perimeterConfigResource) Read(ctx context.Context, req resource.ReadReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -270,4 +272,7 @@ func readPerimeterConfig(ctx context.Context, obj map[string]any, m *perimeterCo
 
 func (r *perimeterConfigResource) reconcileState(cfg, read *perimeterConfigModel) {
 	read.GatewayIPAddresses = reconcile.KeepSet(cfg.GatewayIPAddresses, read.GatewayIPAddresses)
+}
+
+func (r *perimeterConfigResource) reconcileRead(prior, read *perimeterConfigModel) {
 }

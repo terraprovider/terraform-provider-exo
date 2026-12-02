@@ -139,12 +139,14 @@ func (r *publicFolderResource) Read(ctx context.Context, req resource.ReadReques
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -320,4 +322,17 @@ func (r *publicFolderResource) reconcileState(cfg, read *publicFolderModel) {
 	read.PerUserReadStateEnabled = reconcile.KeepBool(cfg.PerUserReadStateEnabled, read.PerUserReadStateEnabled)
 	read.ProhibitPostQuota = reconcile.KeepStr(cfg.ProhibitPostQuota, read.ProhibitPostQuota)
 	read.RetainDeletedItemsFor = reconcile.KeepStr(cfg.RetainDeletedItemsFor, read.RetainDeletedItemsFor)
+}
+
+func (r *publicFolderResource) reconcileRead(prior, read *publicFolderModel) {
+	read.AgeLimit = reconcile.KeepStrFold(prior.AgeLimit, read.AgeLimit)
+	read.EformsLocaleId = reconcile.KeepStrFold(prior.EformsLocaleId, read.EformsLocaleId)
+	read.IssueWarningQuota = reconcile.KeepStrFold(prior.IssueWarningQuota, read.IssueWarningQuota)
+	read.MailRecipientGuid = reconcile.KeepStrFold(prior.MailRecipientGuid, read.MailRecipientGuid)
+	read.Mailbox = reconcile.KeepStrFold(prior.Mailbox, read.Mailbox)
+	read.MaxItemSize = reconcile.KeepStrFold(prior.MaxItemSize, read.MaxItemSize)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.Path = reconcile.KeepStrFold(prior.Path, read.Path)
+	read.ProhibitPostQuota = reconcile.KeepStrFold(prior.ProhibitPostQuota, read.ProhibitPostQuota)
+	read.RetainDeletedItemsFor = reconcile.KeepStrFold(prior.RetainDeletedItemsFor, read.RetainDeletedItemsFor)
 }

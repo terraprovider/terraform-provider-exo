@@ -96,12 +96,14 @@ func (r *calendarSettingsResource) Read(ctx context.Context, req resource.ReadRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -223,4 +225,8 @@ func readCalendarSettings(ctx context.Context, obj map[string]any, m *calendarSe
 
 func (r *calendarSettingsResource) reconcileState(cfg, read *calendarSettingsModel) {
 	read.EnablePreserveDeclinedMeetings = reconcile.KeepStr(cfg.EnablePreserveDeclinedMeetings, read.EnablePreserveDeclinedMeetings)
+}
+
+func (r *calendarSettingsResource) reconcileRead(prior, read *calendarSettingsModel) {
+	read.EnablePreserveDeclinedMeetings = reconcile.KeepStrFold(prior.EnablePreserveDeclinedMeetings, read.EnablePreserveDeclinedMeetings)
 }

@@ -138,12 +138,14 @@ func (r *mailboxSearchResource) Read(ctx context.Context, req resource.ReadReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -271,4 +273,11 @@ func (r *mailboxSearchResource) reconcileState(cfg, read *mailboxSearchModel) {
 	read.ItemHoldPeriod = reconcile.KeepStr(cfg.ItemHoldPeriod, read.ItemHoldPeriod)
 	read.Name = reconcile.KeepStr(cfg.Name, read.Name)
 	read.SourceMailboxes = reconcile.KeepSet(cfg.SourceMailboxes, read.SourceMailboxes)
+}
+
+func (r *mailboxSearchResource) reconcileRead(prior, read *mailboxSearchModel) {
+	read.Description = reconcile.KeepStrFold(prior.Description, read.Description)
+	read.InPlaceHoldIdentity = reconcile.KeepStrFold(prior.InPlaceHoldIdentity, read.InPlaceHoldIdentity)
+	read.ItemHoldPeriod = reconcile.KeepStrFold(prior.ItemHoldPeriod, read.ItemHoldPeriod)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

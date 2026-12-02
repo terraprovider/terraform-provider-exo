@@ -339,12 +339,14 @@ func (r *unifiedGroupResource) Read(ctx context.Context, req resource.ReadReques
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -973,4 +975,41 @@ func (r *unifiedGroupResource) reconcileState(cfg, read *unifiedGroupModel) {
 	read.SubscriptionEnabled = reconcile.KeepBool(cfg.SubscriptionEnabled, read.SubscriptionEnabled)
 	read.SuppressWarmupMessage = reconcile.KeepBool(cfg.SuppressWarmupMessage, read.SuppressWarmupMessage)
 	read.UnifiedGroupWelcomeMessageEnabled = reconcile.KeepBool(cfg.UnifiedGroupWelcomeMessageEnabled, read.UnifiedGroupWelcomeMessageEnabled)
+}
+
+func (r *unifiedGroupResource) reconcileRead(prior, read *unifiedGroupModel) {
+	read.AccessType = reconcile.KeepStrFold(prior.AccessType, read.AccessType)
+	read.Alias = reconcile.KeepStrFold(prior.Alias, read.Alias)
+	read.AuditLogAgeLimit = reconcile.KeepStrFold(prior.AuditLogAgeLimit, read.AuditLogAgeLimit)
+	read.Classification = reconcile.KeepStrFold(prior.Classification, read.Classification)
+	read.CustomAttribute1 = reconcile.KeepStrFold(prior.CustomAttribute1, read.CustomAttribute1)
+	read.CustomAttribute10 = reconcile.KeepStrFold(prior.CustomAttribute10, read.CustomAttribute10)
+	read.CustomAttribute11 = reconcile.KeepStrFold(prior.CustomAttribute11, read.CustomAttribute11)
+	read.CustomAttribute12 = reconcile.KeepStrFold(prior.CustomAttribute12, read.CustomAttribute12)
+	read.CustomAttribute13 = reconcile.KeepStrFold(prior.CustomAttribute13, read.CustomAttribute13)
+	read.CustomAttribute14 = reconcile.KeepStrFold(prior.CustomAttribute14, read.CustomAttribute14)
+	read.CustomAttribute15 = reconcile.KeepStrFold(prior.CustomAttribute15, read.CustomAttribute15)
+	read.CustomAttribute2 = reconcile.KeepStrFold(prior.CustomAttribute2, read.CustomAttribute2)
+	read.CustomAttribute3 = reconcile.KeepStrFold(prior.CustomAttribute3, read.CustomAttribute3)
+	read.CustomAttribute4 = reconcile.KeepStrFold(prior.CustomAttribute4, read.CustomAttribute4)
+	read.CustomAttribute5 = reconcile.KeepStrFold(prior.CustomAttribute5, read.CustomAttribute5)
+	read.CustomAttribute6 = reconcile.KeepStrFold(prior.CustomAttribute6, read.CustomAttribute6)
+	read.CustomAttribute7 = reconcile.KeepStrFold(prior.CustomAttribute7, read.CustomAttribute7)
+	read.CustomAttribute8 = reconcile.KeepStrFold(prior.CustomAttribute8, read.CustomAttribute8)
+	read.CustomAttribute9 = reconcile.KeepStrFold(prior.CustomAttribute9, read.CustomAttribute9)
+	read.DataEncryptionPolicy = reconcile.KeepStrFold(prior.DataEncryptionPolicy, read.DataEncryptionPolicy)
+	read.DisplayName = reconcile.KeepStrFold(prior.DisplayName, read.DisplayName)
+	read.DlIdentity = reconcile.KeepStrFold(prior.DlIdentity, read.DlIdentity)
+	read.ExecutingUser = reconcile.KeepStrFold(prior.ExecutingUser, read.ExecutingUser)
+	read.InformationBarrierMode = reconcile.KeepStrFold(prior.InformationBarrierMode, read.InformationBarrierMode)
+	read.Language = reconcile.KeepStrFold(prior.Language, read.Language)
+	read.MailTip = reconcile.KeepStrFold(prior.MailTip, read.MailTip)
+	read.MailboxRegion = reconcile.KeepStrFold(prior.MailboxRegion, read.MailboxRegion)
+	read.MaxReceiveSize = reconcile.KeepStrFold(prior.MaxReceiveSize, read.MaxReceiveSize)
+	read.MaxSendSize = reconcile.KeepStrFold(prior.MaxSendSize, read.MaxSendSize)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.Notes = reconcile.KeepStrFold(prior.Notes, read.Notes)
+	read.Owner = reconcile.KeepStrFold(prior.Owner, read.Owner)
+	read.PrimarySmtpAddress = reconcile.KeepStrFold(prior.PrimarySmtpAddress, read.PrimarySmtpAddress)
+	read.SensitivityLabelId = reconcile.KeepStrFold(prior.SensitivityLabelId, read.SensitivityLabelId)
 }

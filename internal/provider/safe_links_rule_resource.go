@@ -176,12 +176,14 @@ func (r *safeLinksRuleResource) Read(ctx context.Context, req resource.ReadReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -361,4 +363,10 @@ func (r *safeLinksRuleResource) reconcileState(cfg, read *safeLinksRuleModel) {
 	read.SafeLinksPolicy = reconcile.KeepStr(cfg.SafeLinksPolicy, read.SafeLinksPolicy)
 	read.SentTo = reconcile.KeepSet(cfg.SentTo, read.SentTo)
 	read.SentToMemberOf = reconcile.KeepSet(cfg.SentToMemberOf, read.SentToMemberOf)
+}
+
+func (r *safeLinksRuleResource) reconcileRead(prior, read *safeLinksRuleModel) {
+	read.Comments = reconcile.KeepStrFold(prior.Comments, read.Comments)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.SafeLinksPolicy = reconcile.KeepStrFold(prior.SafeLinksPolicy, read.SafeLinksPolicy)
 }

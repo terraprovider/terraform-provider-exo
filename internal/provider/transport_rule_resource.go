@@ -1192,12 +1192,14 @@ func (r *transportRuleResource) Read(ctx context.Context, req resource.ReadReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -2663,4 +2665,69 @@ func (r *transportRuleResource) reconcileState(cfg, read *transportRuleModel) {
 	read.SubjectOrBodyMatchesPatterns = reconcile.KeepSet(cfg.SubjectOrBodyMatchesPatterns, read.SubjectOrBodyMatchesPatterns)
 	read.UseLegacyRegex = reconcile.KeepBool(cfg.UseLegacyRegex, read.UseLegacyRegex)
 	read.WithImportance = reconcile.KeepStr(cfg.WithImportance, read.WithImportance)
+}
+
+func (r *transportRuleResource) reconcileRead(prior, read *transportRuleModel) {
+	read.ActivationDate = reconcile.KeepStrFold(prior.ActivationDate, read.ActivationDate)
+	read.AdComparisonAttribute = reconcile.KeepStrFold(prior.AdComparisonAttribute, read.AdComparisonAttribute)
+	read.AdComparisonOperator = reconcile.KeepStrFold(prior.AdComparisonOperator, read.AdComparisonOperator)
+	read.AddManagerAsRecipientType = reconcile.KeepStrFold(prior.AddManagerAsRecipientType, read.AddManagerAsRecipientType)
+	read.ApplyClassification = reconcile.KeepStrFold(prior.ApplyClassification, read.ApplyClassification)
+	read.ApplyHtmlDisclaimerFallbackAction = reconcile.KeepStrFold(prior.ApplyHtmlDisclaimerFallbackAction, read.ApplyHtmlDisclaimerFallbackAction)
+	read.ApplyHtmlDisclaimerLocation = reconcile.KeepStrFold(prior.ApplyHtmlDisclaimerLocation, read.ApplyHtmlDisclaimerLocation)
+	read.ApplyHtmlDisclaimerText = reconcile.KeepStrFold(prior.ApplyHtmlDisclaimerText, read.ApplyHtmlDisclaimerText)
+	read.ApplyRightsProtectionCustomizationTemplate = reconcile.KeepStrFold(prior.ApplyRightsProtectionCustomizationTemplate, read.ApplyRightsProtectionCustomizationTemplate)
+	read.ApplyRightsProtectionTemplate = reconcile.KeepStrFold(prior.ApplyRightsProtectionTemplate, read.ApplyRightsProtectionTemplate)
+	read.AttachmentSizeOver = reconcile.KeepStrFold(prior.AttachmentSizeOver, read.AttachmentSizeOver)
+	read.Comments = reconcile.KeepStrFold(prior.Comments, read.Comments)
+	read.DlpPolicy = reconcile.KeepStrFold(prior.DlpPolicy, read.DlpPolicy)
+	read.ExceptIfAdComparisonAttribute = reconcile.KeepStrFold(prior.ExceptIfAdComparisonAttribute, read.ExceptIfAdComparisonAttribute)
+	read.ExceptIfAdComparisonOperator = reconcile.KeepStrFold(prior.ExceptIfAdComparisonOperator, read.ExceptIfAdComparisonOperator)
+	read.ExceptIfAttachmentSizeOver = reconcile.KeepStrFold(prior.ExceptIfAttachmentSizeOver, read.ExceptIfAttachmentSizeOver)
+	read.ExceptIfFromScope = reconcile.KeepStrFold(prior.ExceptIfFromScope, read.ExceptIfFromScope)
+	read.ExceptIfHasClassification = reconcile.KeepStrFold(prior.ExceptIfHasClassification, read.ExceptIfHasClassification)
+	read.ExceptIfHeaderContainsMessageHeader = reconcile.KeepStrFold(prior.ExceptIfHeaderContainsMessageHeader, read.ExceptIfHeaderContainsMessageHeader)
+	read.ExceptIfHeaderMatchesMessageHeader = reconcile.KeepStrFold(prior.ExceptIfHeaderMatchesMessageHeader, read.ExceptIfHeaderMatchesMessageHeader)
+	read.ExceptIfManagerForEvaluatedUser = reconcile.KeepStrFold(prior.ExceptIfManagerForEvaluatedUser, read.ExceptIfManagerForEvaluatedUser)
+	read.ExceptIfMessageContainsDataClassifications = reconcile.KeepStrFold(prior.ExceptIfMessageContainsDataClassifications, read.ExceptIfMessageContainsDataClassifications)
+	read.ExceptIfMessageSizeOver = reconcile.KeepStrFold(prior.ExceptIfMessageSizeOver, read.ExceptIfMessageSizeOver)
+	read.ExceptIfMessageTypeMatches = reconcile.KeepStrFold(prior.ExceptIfMessageTypeMatches, read.ExceptIfMessageTypeMatches)
+	read.ExceptIfSCLOver = reconcile.KeepStrFold(prior.ExceptIfSCLOver, read.ExceptIfSCLOver)
+	read.ExceptIfSenderManagementRelationship = reconcile.KeepStrFold(prior.ExceptIfSenderManagementRelationship, read.ExceptIfSenderManagementRelationship)
+	read.ExceptIfSentToScope = reconcile.KeepStrFold(prior.ExceptIfSentToScope, read.ExceptIfSentToScope)
+	read.ExceptIfWithImportance = reconcile.KeepStrFold(prior.ExceptIfWithImportance, read.ExceptIfWithImportance)
+	read.ExpiryDate = reconcile.KeepStrFold(prior.ExpiryDate, read.ExpiryDate)
+	read.FromScope = reconcile.KeepStrFold(prior.FromScope, read.FromScope)
+	read.GenerateIncidentReport = reconcile.KeepStrFold(prior.GenerateIncidentReport, read.GenerateIncidentReport)
+	read.GenerateNotification = reconcile.KeepStrFold(prior.GenerateNotification, read.GenerateNotification)
+	read.HasClassification = reconcile.KeepStrFold(prior.HasClassification, read.HasClassification)
+	read.HeaderContainsMessageHeader = reconcile.KeepStrFold(prior.HeaderContainsMessageHeader, read.HeaderContainsMessageHeader)
+	read.HeaderMatchesMessageHeader = reconcile.KeepStrFold(prior.HeaderMatchesMessageHeader, read.HeaderMatchesMessageHeader)
+	read.LogEventText = reconcile.KeepStrFold(prior.LogEventText, read.LogEventText)
+	read.ManagerForEvaluatedUser = reconcile.KeepStrFold(prior.ManagerForEvaluatedUser, read.ManagerForEvaluatedUser)
+	read.MessageContainsDataClassifications = reconcile.KeepStrFold(prior.MessageContainsDataClassifications, read.MessageContainsDataClassifications)
+	read.MessageSizeOver = reconcile.KeepStrFold(prior.MessageSizeOver, read.MessageSizeOver)
+	read.MessageTypeMatches = reconcile.KeepStrFold(prior.MessageTypeMatches, read.MessageTypeMatches)
+	read.Mode = reconcile.KeepStrFold(prior.Mode, read.Mode)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.NotifySender = reconcile.KeepStrFold(prior.NotifySender, read.NotifySender)
+	read.PrependSubject = reconcile.KeepStrFold(prior.PrependSubject, read.PrependSubject)
+	read.RecipientAddressType = reconcile.KeepStrFold(prior.RecipientAddressType, read.RecipientAddressType)
+	read.RejectMessageEnhancedStatusCode = reconcile.KeepStrFold(prior.RejectMessageEnhancedStatusCode, read.RejectMessageEnhancedStatusCode)
+	read.RejectMessageReasonText = reconcile.KeepStrFold(prior.RejectMessageReasonText, read.RejectMessageReasonText)
+	read.RemoveHeader = reconcile.KeepStrFold(prior.RemoveHeader, read.RemoveHeader)
+	read.RouteMessageOutboundConnector = reconcile.KeepStrFold(prior.RouteMessageOutboundConnector, read.RouteMessageOutboundConnector)
+	read.RuleErrorAction = reconcile.KeepStrFold(prior.RuleErrorAction, read.RuleErrorAction)
+	read.RuleSubType = reconcile.KeepStrFold(prior.RuleSubType, read.RuleSubType)
+	read.SCLOver = reconcile.KeepStrFold(prior.SCLOver, read.SCLOver)
+	read.SenderAddressLocation = reconcile.KeepStrFold(prior.SenderAddressLocation, read.SenderAddressLocation)
+	read.SenderManagementRelationship = reconcile.KeepStrFold(prior.SenderManagementRelationship, read.SenderManagementRelationship)
+	read.SentToScope = reconcile.KeepStrFold(prior.SentToScope, read.SentToScope)
+	read.SetAuditSeverity = reconcile.KeepStrFold(prior.SetAuditSeverity, read.SetAuditSeverity)
+	read.SetHeaderName = reconcile.KeepStrFold(prior.SetHeaderName, read.SetHeaderName)
+	read.SetHeaderValue = reconcile.KeepStrFold(prior.SetHeaderValue, read.SetHeaderValue)
+	read.SetSCL = reconcile.KeepStrFold(prior.SetSCL, read.SetSCL)
+	read.SmtpRejectMessageRejectStatusCode = reconcile.KeepStrFold(prior.SmtpRejectMessageRejectStatusCode, read.SmtpRejectMessageRejectStatusCode)
+	read.SmtpRejectMessageRejectText = reconcile.KeepStrFold(prior.SmtpRejectMessageRejectText, read.SmtpRejectMessageRejectText)
+	read.WithImportance = reconcile.KeepStrFold(prior.WithImportance, read.WithImportance)
 }

@@ -95,12 +95,14 @@ func (r *migrationConfigResource) Read(ctx context.Context, req resource.ReadReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -219,4 +221,8 @@ func readMigrationConfig(ctx context.Context, obj map[string]any, m *migrationCo
 
 func (r *migrationConfigResource) reconcileState(cfg, read *migrationConfigModel) {
 	read.Partition = reconcile.KeepStr(cfg.Partition, read.Partition)
+}
+
+func (r *migrationConfigResource) reconcileRead(prior, read *migrationConfigModel) {
+	read.Partition = reconcile.KeepStrFold(prior.Partition, read.Partition)
 }

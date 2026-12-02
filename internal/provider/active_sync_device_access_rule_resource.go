@@ -119,12 +119,14 @@ func (r *activeSyncDeviceAccessRuleResource) Read(ctx context.Context, req resou
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -225,4 +227,10 @@ func (r *activeSyncDeviceAccessRuleResource) reconcileState(cfg, read *activeSyn
 	read.AccessLevel = reconcile.KeepStr(cfg.AccessLevel, read.AccessLevel)
 	read.Characteristic = reconcile.KeepStr(cfg.Characteristic, read.Characteristic)
 	read.QueryString = reconcile.KeepStr(cfg.QueryString, read.QueryString)
+}
+
+func (r *activeSyncDeviceAccessRuleResource) reconcileRead(prior, read *activeSyncDeviceAccessRuleModel) {
+	read.AccessLevel = reconcile.KeepStrFold(prior.AccessLevel, read.AccessLevel)
+	read.Characteristic = reconcile.KeepStrFold(prior.Characteristic, read.Characteristic)
+	read.QueryString = reconcile.KeepStrFold(prior.QueryString, read.QueryString)
 }

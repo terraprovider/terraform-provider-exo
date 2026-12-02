@@ -179,12 +179,14 @@ func (r *managementRoleAssignmentResource) Read(ctx context.Context, req resourc
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -350,4 +352,20 @@ func (r *managementRoleAssignmentResource) reconcileState(cfg, read *managementR
 	read.Role = reconcile.KeepStr(cfg.Role, read.Role)
 	read.SecurityGroup = reconcile.KeepStr(cfg.SecurityGroup, read.SecurityGroup)
 	read.User = reconcile.KeepStr(cfg.User, read.User)
+}
+
+func (r *managementRoleAssignmentResource) reconcileRead(prior, read *managementRoleAssignmentModel) {
+	read.App = reconcile.KeepStrFold(prior.App, read.App)
+	read.CustomRecipientWriteScope = reconcile.KeepStrFold(prior.CustomRecipientWriteScope, read.CustomRecipientWriteScope)
+	read.CustomResourceScope = reconcile.KeepStrFold(prior.CustomResourceScope, read.CustomResourceScope)
+	read.ExclusiveRecipientWriteScope = reconcile.KeepStrFold(prior.ExclusiveRecipientWriteScope, read.ExclusiveRecipientWriteScope)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.Policy = reconcile.KeepStrFold(prior.Policy, read.Policy)
+	read.RecipientAdministrativeUnitScope = reconcile.KeepStrFold(prior.RecipientAdministrativeUnitScope, read.RecipientAdministrativeUnitScope)
+	read.RecipientGroupScope = reconcile.KeepStrFold(prior.RecipientGroupScope, read.RecipientGroupScope)
+	read.RecipientOrganizationalUnitScope = reconcile.KeepStrFold(prior.RecipientOrganizationalUnitScope, read.RecipientOrganizationalUnitScope)
+	read.RecipientRelativeWriteScope = reconcile.KeepStrFold(prior.RecipientRelativeWriteScope, read.RecipientRelativeWriteScope)
+	read.Role = reconcile.KeepStrFold(prior.Role, read.Role)
+	read.SecurityGroup = reconcile.KeepStrFold(prior.SecurityGroup, read.SecurityGroup)
+	read.User = reconcile.KeepStrFold(prior.User, read.User)
 }

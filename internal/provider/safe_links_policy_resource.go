@@ -229,12 +229,14 @@ func (r *safeLinksPolicyResource) Read(ctx context.Context, req resource.ReadReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -542,4 +544,13 @@ func (r *safeLinksPolicyResource) reconcileState(cfg, read *safeLinksPolicyModel
 	read.TrackClicks = reconcile.KeepBool(cfg.TrackClicks, read.TrackClicks)
 	read.UseTranslatedNotificationText = reconcile.KeepBool(cfg.UseTranslatedNotificationText, read.UseTranslatedNotificationText)
 	read.UseTranslatedUrlText = reconcile.KeepBool(cfg.UseTranslatedUrlText, read.UseTranslatedUrlText)
+}
+
+func (r *safeLinksPolicyResource) reconcileRead(prior, read *safeLinksPolicyModel) {
+	read.AdminDisplayName = reconcile.KeepStrFold(prior.AdminDisplayName, read.AdminDisplayName)
+	read.CustomNotificationText = reconcile.KeepStrFold(prior.CustomNotificationText, read.CustomNotificationText)
+	read.CustomUrlList = reconcile.KeepStrFold(prior.CustomUrlList, read.CustomUrlList)
+	read.LocalizedNotificationTextList = reconcile.KeepStrFold(prior.LocalizedNotificationTextList, read.LocalizedNotificationTextList)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.RecommendedPolicyType = reconcile.KeepStrFold(prior.RecommendedPolicyType, read.RecommendedPolicyType)
 }

@@ -121,12 +121,14 @@ func (r *linkedUserResource) Read(ctx context.Context, req resource.ReadRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -270,4 +272,7 @@ func readLinkedUser(ctx context.Context, obj map[string]any, m *linkedUserModel)
 
 func (r *linkedUserResource) reconcileState(cfg, read *linkedUserModel) {
 	read.CertificateSubject = reconcile.KeepSet(cfg.CertificateSubject, read.CertificateSubject)
+}
+
+func (r *linkedUserResource) reconcileRead(prior, read *linkedUserModel) {
 }

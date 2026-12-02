@@ -719,6 +719,10 @@ var readAliases = map[string]map[string]string{
 		// selectors can differ; read the larger of both if that bites.
 		"KeySize": "Selector1KeySize",
 	},
+	// Get-ManagementScope returns the filter as RecipientFilter.
+	"ManagementScope": {
+		"RecipientRestrictionFilter": "RecipientFilter",
+	},
 }
 
 // writeOnlyParams lists, per noun, parameters Get-<Noun> does not return at

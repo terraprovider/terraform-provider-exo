@@ -117,12 +117,14 @@ func (r *exoSecOpsOverrideRuleResource) Read(ctx context.Context, req resource.R
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -223,4 +225,10 @@ func (r *exoSecOpsOverrideRuleResource) reconcileState(cfg, read *exoSecOpsOverr
 	read.Comment = reconcile.KeepStr(cfg.Comment, read.Comment)
 	read.Name = reconcile.KeepStr(cfg.Name, read.Name)
 	read.Policy = reconcile.KeepStr(cfg.Policy, read.Policy)
+}
+
+func (r *exoSecOpsOverrideRuleResource) reconcileRead(prior, read *exoSecOpsOverrideRuleModel) {
+	read.Comment = reconcile.KeepStrFold(prior.Comment, read.Comment)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.Policy = reconcile.KeepStrFold(prior.Policy, read.Policy)
 }

@@ -101,12 +101,14 @@ func (r *mailboxAuditBypassAssociationResource) Read(ctx context.Context, req re
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -234,4 +236,7 @@ func readMailboxAuditBypassAssociation(ctx context.Context, obj map[string]any, 
 
 func (r *mailboxAuditBypassAssociationResource) reconcileState(cfg, read *mailboxAuditBypassAssociationModel) {
 	read.AuditBypassEnabled = reconcile.KeepBool(cfg.AuditBypassEnabled, read.AuditBypassEnabled)
+}
+
+func (r *mailboxAuditBypassAssociationResource) reconcileRead(prior, read *mailboxAuditBypassAssociationModel) {
 }

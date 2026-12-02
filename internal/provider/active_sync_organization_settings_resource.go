@@ -165,12 +165,14 @@ func (r *activeSyncOrganizationSettingsResource) Read(ctx context.Context, req r
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -401,4 +403,11 @@ func (r *activeSyncOrganizationSettingsResource) reconcileState(cfg, read *activ
 	read.OtaNotificationMailInsert = reconcile.KeepStr(cfg.OtaNotificationMailInsert, read.OtaNotificationMailInsert)
 	read.TenantAdminPreference = reconcile.KeepStr(cfg.TenantAdminPreference, read.TenantAdminPreference)
 	read.UserMailInsert = reconcile.KeepStr(cfg.UserMailInsert, read.UserMailInsert)
+}
+
+func (r *activeSyncOrganizationSettingsResource) reconcileRead(prior, read *activeSyncOrganizationSettingsModel) {
+	read.DefaultAccessLevel = reconcile.KeepStrFold(prior.DefaultAccessLevel, read.DefaultAccessLevel)
+	read.OtaNotificationMailInsert = reconcile.KeepStrFold(prior.OtaNotificationMailInsert, read.OtaNotificationMailInsert)
+	read.TenantAdminPreference = reconcile.KeepStrFold(prior.TenantAdminPreference, read.TenantAdminPreference)
+	read.UserMailInsert = reconcile.KeepStrFold(prior.UserMailInsert, read.UserMailInsert)
 }

@@ -121,12 +121,14 @@ func (r *publicFolderMailboxMigrationRequestResource) Read(ctx context.Context, 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -290,4 +292,8 @@ func (r *publicFolderMailboxMigrationRequestResource) reconcileState(cfg, read *
 	read.SkipInitialConnectionValidation = reconcile.KeepBool(cfg.SkipInitialConnectionValidation, read.SkipInitialConnectionValidation)
 	read.SkipMerging = reconcile.KeepSet(cfg.SkipMerging, read.SkipMerging)
 	read.SkippedItemApprovalTime = reconcile.KeepStr(cfg.SkippedItemApprovalTime, read.SkippedItemApprovalTime)
+}
+
+func (r *publicFolderMailboxMigrationRequestResource) reconcileRead(prior, read *publicFolderMailboxMigrationRequestModel) {
+	read.SkippedItemApprovalTime = reconcile.KeepStrFold(prior.SkippedItemApprovalTime, read.SkippedItemApprovalTime)
 }

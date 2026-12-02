@@ -413,12 +413,14 @@ func (r *mailboxCalendarConfigurationResource) Read(ctx context.Context, req res
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -1194,4 +1196,24 @@ func (r *mailboxCalendarConfigurationResource) reconcileState(cfg, read *mailbox
 	read.WorkingHoursStartTime = reconcile.KeepStr(cfg.WorkingHoursStartTime, read.WorkingHoursStartTime)
 	read.WorkingHoursTimeZone = reconcile.KeepStr(cfg.WorkingHoursTimeZone, read.WorkingHoursTimeZone)
 	read.WorkspaceUserEnabled = reconcile.KeepBool(cfg.WorkspaceUserEnabled, read.WorkspaceUserEnabled)
+}
+
+func (r *mailboxCalendarConfigurationResource) reconcileRead(prior, read *mailboxCalendarConfigurationModel) {
+	read.CalendarFeedsPreferredLanguage = reconcile.KeepStrFold(prior.CalendarFeedsPreferredLanguage, read.CalendarFeedsPreferredLanguage)
+	read.CalendarFeedsPreferredRegion = reconcile.KeepStrFold(prior.CalendarFeedsPreferredRegion, read.CalendarFeedsPreferredRegion)
+	read.CalendarFeedsRootPageId = reconcile.KeepStrFold(prior.CalendarFeedsRootPageId, read.CalendarFeedsRootPageId)
+	read.DailyAgendaMailSchedule = reconcile.KeepStrFold(prior.DailyAgendaMailSchedule, read.DailyAgendaMailSchedule)
+	read.DefaultOnlineMeetingProvider = reconcile.KeepStrFold(prior.DefaultOnlineMeetingProvider, read.DefaultOnlineMeetingProvider)
+	read.DefaultReminderTime = reconcile.KeepStrFold(prior.DefaultReminderTime, read.DefaultReminderTime)
+	read.FirstWeekOfYear = reconcile.KeepStrFold(prior.FirstWeekOfYear, read.FirstWeekOfYear)
+	read.LocationDetailsInFreeBusy = reconcile.KeepStrFold(prior.LocationDetailsInFreeBusy, read.LocationDetailsInFreeBusy)
+	read.MailboxLocation = reconcile.KeepStrFold(prior.MailboxLocation, read.MailboxLocation)
+	read.ShortenEventScopeDefault = reconcile.KeepStrFold(prior.ShortenEventScopeDefault, read.ShortenEventScopeDefault)
+	read.TimeIncrement = reconcile.KeepStrFold(prior.TimeIncrement, read.TimeIncrement)
+	read.WeatherUnit = reconcile.KeepStrFold(prior.WeatherUnit, read.WeatherUnit)
+	read.WeekStartDay = reconcile.KeepStrFold(prior.WeekStartDay, read.WeekStartDay)
+	read.WorkDays = reconcile.KeepStrFold(prior.WorkDays, read.WorkDays)
+	read.WorkingHoursEndTime = reconcile.KeepStrFold(prior.WorkingHoursEndTime, read.WorkingHoursEndTime)
+	read.WorkingHoursStartTime = reconcile.KeepStrFold(prior.WorkingHoursStartTime, read.WorkingHoursStartTime)
+	read.WorkingHoursTimeZone = reconcile.KeepStrFold(prior.WorkingHoursTimeZone, read.WorkingHoursTimeZone)
 }

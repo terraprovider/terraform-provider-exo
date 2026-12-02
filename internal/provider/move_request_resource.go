@@ -263,12 +263,14 @@ func (r *moveRequestResource) Read(ctx context.Context, req resource.ReadRequest
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -519,4 +521,24 @@ func (r *moveRequestResource) reconcileState(cfg, read *moveRequestModel) {
 	read.SuspendComment = reconcile.KeepStr(cfg.SuspendComment, read.SuspendComment)
 	read.SuspendWhenReadyToComplete = reconcile.KeepBool(cfg.SuspendWhenReadyToComplete, read.SuspendWhenReadyToComplete)
 	read.TargetDeliveryDomain = reconcile.KeepStr(cfg.TargetDeliveryDomain, read.TargetDeliveryDomain)
+}
+
+func (r *moveRequestResource) reconcileRead(prior, read *moveRequestModel) {
+	read.ArchiveDomain = reconcile.KeepStrFold(prior.ArchiveDomain, read.ArchiveDomain)
+	read.BatchName = reconcile.KeepStrFold(prior.BatchName, read.BatchName)
+	read.CompleteAfter = reconcile.KeepStrFold(prior.CompleteAfter, read.CompleteAfter)
+	read.CompletedRequestAgeLimit = reconcile.KeepStrFold(prior.CompletedRequestAgeLimit, read.CompletedRequestAgeLimit)
+	read.IncrementalSyncInterval = reconcile.KeepStrFold(prior.IncrementalSyncInterval, read.IncrementalSyncInterval)
+	read.ProxyToMailbox = reconcile.KeepStrFold(prior.ProxyToMailbox, read.ProxyToMailbox)
+	read.RemoteArchiveTargetDatabase = reconcile.KeepStrFold(prior.RemoteArchiveTargetDatabase, read.RemoteArchiveTargetDatabase)
+	read.RemoteCredential = reconcile.KeepStrFold(prior.RemoteCredential, read.RemoteCredential)
+	read.RemoteGlobalCatalog = reconcile.KeepStrFold(prior.RemoteGlobalCatalog, read.RemoteGlobalCatalog)
+	read.RemoteHostName = reconcile.KeepStrFold(prior.RemoteHostName, read.RemoteHostName)
+	read.RemoteTargetDatabase = reconcile.KeepStrFold(prior.RemoteTargetDatabase, read.RemoteTargetDatabase)
+	read.RequestExpiryInterval = reconcile.KeepStrFold(prior.RequestExpiryInterval, read.RequestExpiryInterval)
+	read.SkippedItemApprovalTime = reconcile.KeepStrFold(prior.SkippedItemApprovalTime, read.SkippedItemApprovalTime)
+	read.SourceEndpoint = reconcile.KeepStrFold(prior.SourceEndpoint, read.SourceEndpoint)
+	read.StartAfter = reconcile.KeepStrFold(prior.StartAfter, read.StartAfter)
+	read.SuspendComment = reconcile.KeepStrFold(prior.SuspendComment, read.SuspendComment)
+	read.TargetDeliveryDomain = reconcile.KeepStrFold(prior.TargetDeliveryDomain, read.TargetDeliveryDomain)
 }

@@ -119,12 +119,14 @@ func (r *mailboxFolderPermissionResource) Read(ctx context.Context, req resource
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -282,4 +284,9 @@ func (r *mailboxFolderPermissionResource) reconcileState(cfg, read *mailboxFolde
 	read.SendNotificationToUser = reconcile.KeepBool(cfg.SendNotificationToUser, read.SendNotificationToUser)
 	read.SharingPermissionFlags = reconcile.KeepStr(cfg.SharingPermissionFlags, read.SharingPermissionFlags)
 	read.User = reconcile.KeepStr(cfg.User, read.User)
+}
+
+func (r *mailboxFolderPermissionResource) reconcileRead(prior, read *mailboxFolderPermissionModel) {
+	read.SharingPermissionFlags = reconcile.KeepStrFold(prior.SharingPermissionFlags, read.SharingPermissionFlags)
+	read.User = reconcile.KeepStrFold(prior.User, read.User)
 }

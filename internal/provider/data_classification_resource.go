@@ -132,12 +132,14 @@ func (r *dataClassificationResource) Read(ctx context.Context, req resource.Read
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -287,4 +289,11 @@ func (r *dataClassificationResource) reconcileState(cfg, read *dataClassificatio
 	read.IsDefault = reconcile.KeepBool(cfg.IsDefault, read.IsDefault)
 	read.Locale = reconcile.KeepStr(cfg.Locale, read.Locale)
 	read.Name = reconcile.KeepStr(cfg.Name, read.Name)
+}
+
+func (r *dataClassificationResource) reconcileRead(prior, read *dataClassificationModel) {
+	read.ClassificationRuleCollectionIdentity = reconcile.KeepStrFold(prior.ClassificationRuleCollectionIdentity, read.ClassificationRuleCollectionIdentity)
+	read.Description = reconcile.KeepStrFold(prior.Description, read.Description)
+	read.Locale = reconcile.KeepStrFold(prior.Locale, read.Locale)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }
