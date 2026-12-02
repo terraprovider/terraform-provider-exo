@@ -120,12 +120,14 @@ func (r *phishSimOverridePolicyResource) Read(ctx context.Context, req resource.
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -237,4 +239,9 @@ func (r *phishSimOverridePolicyResource) reconcileState(cfg, read *phishSimOverr
 	read.Comment = reconcile.KeepStr(cfg.Comment, read.Comment)
 	read.Enabled = reconcile.KeepBool(cfg.Enabled, read.Enabled)
 	read.Name = reconcile.KeepStr(cfg.Name, read.Name)
+}
+
+func (r *phishSimOverridePolicyResource) reconcileRead(prior, read *phishSimOverridePolicyModel) {
+	read.Comment = reconcile.KeepStrFold(prior.Comment, read.Comment)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

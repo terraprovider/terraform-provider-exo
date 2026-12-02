@@ -106,12 +106,14 @@ func (r *emailTenantSettingsResource) Read(ctx context.Context, req resource.Rea
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -255,4 +257,7 @@ func readEmailTenantSettings(ctx context.Context, obj map[string]any, m *emailTe
 func (r *emailTenantSettingsResource) reconcileState(cfg, read *emailTenantSettingsModel) {
 	read.EnablePriorityAccountProtection = reconcile.KeepBool(cfg.EnablePriorityAccountProtection, read.EnablePriorityAccountProtection)
 	read.IgnoreDehydratedFlag = reconcile.KeepBool(cfg.IgnoreDehydratedFlag, read.IgnoreDehydratedFlag)
+}
+
+func (r *emailTenantSettingsResource) reconcileRead(prior, read *emailTenantSettingsModel) {
 }

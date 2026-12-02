@@ -1192,12 +1192,14 @@ func (r *transportRuleResource) Read(ctx context.Context, req resource.ReadReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -2663,4 +2665,14 @@ func (r *transportRuleResource) reconcileState(cfg, read *transportRuleModel) {
 	read.SubjectOrBodyMatchesPatterns = reconcile.KeepSet(cfg.SubjectOrBodyMatchesPatterns, read.SubjectOrBodyMatchesPatterns)
 	read.UseLegacyRegex = reconcile.KeepBool(cfg.UseLegacyRegex, read.UseLegacyRegex)
 	read.WithImportance = reconcile.KeepStr(cfg.WithImportance, read.WithImportance)
+}
+
+func (r *transportRuleResource) reconcileRead(prior, read *transportRuleModel) {
+	read.ApplyClassification = reconcile.KeepStrFold(prior.ApplyClassification, read.ApplyClassification)
+	read.Comments = reconcile.KeepStrFold(prior.Comments, read.Comments)
+	read.DlpPolicy = reconcile.KeepStrFold(prior.DlpPolicy, read.DlpPolicy)
+	read.ExceptIfHasClassification = reconcile.KeepStrFold(prior.ExceptIfHasClassification, read.ExceptIfHasClassification)
+	read.HasClassification = reconcile.KeepStrFold(prior.HasClassification, read.HasClassification)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.SetAuditSeverity = reconcile.KeepStrFold(prior.SetAuditSeverity, read.SetAuditSeverity)
 }

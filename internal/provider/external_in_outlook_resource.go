@@ -129,12 +129,14 @@ func (r *externalInOutlookResource) Read(ctx context.Context, req resource.ReadR
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -294,4 +296,7 @@ func readExternalInOutlook(ctx context.Context, obj map[string]any, m *externalI
 func (r *externalInOutlookResource) reconcileState(cfg, read *externalInOutlookModel) {
 	read.AllowList = reconcile.KeepSet(cfg.AllowList, read.AllowList)
 	read.Enabled = reconcile.KeepBool(cfg.Enabled, read.Enabled)
+}
+
+func (r *externalInOutlookResource) reconcileRead(prior, read *externalInOutlookModel) {
 }

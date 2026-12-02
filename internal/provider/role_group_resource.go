@@ -154,12 +154,14 @@ func (r *roleGroupResource) Read(ctx context.Context, req resource.ReadRequest, 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -316,6 +318,13 @@ func (r *roleGroupResource) reconcileState(cfg, read *roleGroupModel) {
 	read.Roles = reconcile.KeepSet(cfg.Roles, read.Roles)
 	read.WellKnownObject = reconcile.KeepStr(cfg.WellKnownObject, read.WellKnownObject)
 	read.Members = reconcile.KeepSet(cfg.Members, read.Members)
+}
+
+func (r *roleGroupResource) reconcileRead(prior, read *roleGroupModel) {
+	read.Description = reconcile.KeepStrFold(prior.Description, read.Description)
+	read.DisplayName = reconcile.KeepStrFold(prior.DisplayName, read.DisplayName)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.WellKnownObject = reconcile.KeepStrFold(prior.WellKnownObject, read.WellKnownObject)
 }
 
 func readRoleGroupMembers(ctx context.Context, svc *exo.Service, identity string, m *roleGroupModel) {

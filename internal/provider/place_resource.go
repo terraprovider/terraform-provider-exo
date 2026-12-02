@@ -199,12 +199,14 @@ func (r *placeResource) Read(ctx context.Context, req resource.ReadRequest, resp
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -519,4 +521,19 @@ func (r *placeResource) reconcileState(cfg, read *placeModel) {
 	read.Street = reconcile.KeepStr(cfg.Street, read.Street)
 	read.Tags = reconcile.KeepSet(cfg.Tags, read.Tags)
 	read.VideoDeviceName = reconcile.KeepStr(cfg.VideoDeviceName, read.VideoDeviceName)
+}
+
+func (r *placeResource) reconcileRead(prior, read *placeModel) {
+	read.AudioDeviceName = reconcile.KeepStrFold(prior.AudioDeviceName, read.AudioDeviceName)
+	read.Building = reconcile.KeepStrFold(prior.Building, read.Building)
+	read.City = reconcile.KeepStrFold(prior.City, read.City)
+	read.DisplayDeviceName = reconcile.KeepStrFold(prior.DisplayDeviceName, read.DisplayDeviceName)
+	read.FloorLabel = reconcile.KeepStrFold(prior.FloorLabel, read.FloorLabel)
+	read.Label = reconcile.KeepStrFold(prior.Label, read.Label)
+	read.ParentId = reconcile.KeepStrFold(prior.ParentId, read.ParentId)
+	read.Phone = reconcile.KeepStrFold(prior.Phone, read.Phone)
+	read.PostalCode = reconcile.KeepStrFold(prior.PostalCode, read.PostalCode)
+	read.State = reconcile.KeepStrFold(prior.State, read.State)
+	read.Street = reconcile.KeepStrFold(prior.Street, read.Street)
+	read.VideoDeviceName = reconcile.KeepStrFold(prior.VideoDeviceName, read.VideoDeviceName)
 }

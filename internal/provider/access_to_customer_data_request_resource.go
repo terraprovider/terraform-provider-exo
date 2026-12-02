@@ -112,12 +112,14 @@ func (r *accessToCustomerDataRequestResource) Read(ctx context.Context, req reso
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -265,4 +267,9 @@ func (r *accessToCustomerDataRequestResource) reconcileState(cfg, read *accessTo
 	read.Comment = reconcile.KeepStr(cfg.Comment, read.Comment)
 	read.RequestId = reconcile.KeepStr(cfg.RequestId, read.RequestId)
 	read.ServiceName = reconcile.KeepStr(cfg.ServiceName, read.ServiceName)
+}
+
+func (r *accessToCustomerDataRequestResource) reconcileRead(prior, read *accessToCustomerDataRequestModel) {
+	read.Comment = reconcile.KeepStrFold(prior.Comment, read.Comment)
+	read.RequestId = reconcile.KeepStrFold(prior.RequestId, read.RequestId)
 }

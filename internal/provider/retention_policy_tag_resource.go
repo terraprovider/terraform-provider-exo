@@ -194,12 +194,14 @@ func (r *retentionPolicyTagResource) Read(ctx context.Context, req resource.Read
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -434,4 +436,11 @@ func (r *retentionPolicyTagResource) reconcileState(cfg, read *retentionPolicyTa
 	read.RetentionId = reconcile.KeepStr(cfg.RetentionId, read.RetentionId)
 	read.SystemTag = reconcile.KeepBool(cfg.SystemTag, read.SystemTag)
 	read.Type = reconcile.KeepStr(cfg.Type, read.Type)
+}
+
+func (r *retentionPolicyTagResource) reconcileRead(prior, read *retentionPolicyTagModel) {
+	read.Comment = reconcile.KeepStrFold(prior.Comment, read.Comment)
+	read.MessageClass = reconcile.KeepStrFold(prior.MessageClass, read.MessageClass)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.RetentionId = reconcile.KeepStrFold(prior.RetentionId, read.RetentionId)
 }

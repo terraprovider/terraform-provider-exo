@@ -192,12 +192,14 @@ func (r *authenticationPolicyResource) Read(ctx context.Context, req resource.Re
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -445,4 +447,8 @@ func (r *authenticationPolicyResource) reconcileState(cfg, read *authenticationP
 	read.AllowBasicAuthSmtp = reconcile.KeepBool(cfg.AllowBasicAuthSmtp, read.AllowBasicAuthSmtp)
 	read.AllowBasicAuthWebServices = reconcile.KeepBool(cfg.AllowBasicAuthWebServices, read.AllowBasicAuthWebServices)
 	read.Name = reconcile.KeepStr(cfg.Name, read.Name)
+}
+
+func (r *authenticationPolicyResource) reconcileRead(prior, read *authenticationPolicyModel) {
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

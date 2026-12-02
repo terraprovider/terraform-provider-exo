@@ -140,12 +140,14 @@ func (r *partnerApplicationResource) Read(ctx context.Context, req resource.Read
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -291,4 +293,9 @@ func (r *partnerApplicationResource) reconcileState(cfg, read *partnerApplicatio
 	read.Enabled = reconcile.KeepBool(cfg.Enabled, read.Enabled)
 	read.LinkedAccount = reconcile.KeepStr(cfg.LinkedAccount, read.LinkedAccount)
 	read.Name = reconcile.KeepStr(cfg.Name, read.Name)
+}
+
+func (r *partnerApplicationResource) reconcileRead(prior, read *partnerApplicationModel) {
+	read.ApplicationIdentifier = reconcile.KeepStrFold(prior.ApplicationIdentifier, read.ApplicationIdentifier)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

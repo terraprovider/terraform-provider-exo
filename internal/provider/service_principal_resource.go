@@ -125,12 +125,14 @@ func (r *servicePrincipalResource) Read(ctx context.Context, req resource.ReadRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -246,4 +248,11 @@ func (r *servicePrincipalResource) reconcileState(cfg, read *servicePrincipalMod
 	read.ObjectId = reconcile.KeepStr(cfg.ObjectId, read.ObjectId)
 	read.OverrideEnforceExoAppRbacPermissions = reconcile.KeepBool(cfg.OverrideEnforceExoAppRbacPermissions, read.OverrideEnforceExoAppRbacPermissions)
 	read.ServiceId = reconcile.KeepStr(cfg.ServiceId, read.ServiceId)
+}
+
+func (r *servicePrincipalResource) reconcileRead(prior, read *servicePrincipalModel) {
+	read.AppId = reconcile.KeepStrFold(prior.AppId, read.AppId)
+	read.DisplayName = reconcile.KeepStrFold(prior.DisplayName, read.DisplayName)
+	read.ObjectId = reconcile.KeepStrFold(prior.ObjectId, read.ObjectId)
+	read.ServiceId = reconcile.KeepStrFold(prior.ServiceId, read.ServiceId)
 }

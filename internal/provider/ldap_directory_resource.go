@@ -140,12 +140,14 @@ func (r *ldapDirectoryResource) Read(ctx context.Context, req resource.ReadReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -356,4 +358,10 @@ func (r *ldapDirectoryResource) reconcileState(cfg, read *ldapDirectoryModel) {
 	read.Port = reconcile.KeepInt64(cfg.Port, read.Port)
 	read.TimeoutSec = reconcile.KeepInt64(cfg.TimeoutSec, read.TimeoutSec)
 	read.UseSsl = reconcile.KeepBool(cfg.UseSsl, read.UseSsl)
+}
+
+func (r *ldapDirectoryResource) reconcileRead(prior, read *ldapDirectoryModel) {
+	read.BaseDn = reconcile.KeepStrFold(prior.BaseDn, read.BaseDn)
+	read.Host = reconcile.KeepStrFold(prior.Host, read.Host)
+	read.Id = reconcile.KeepStrFold(prior.Id, read.Id)
 }

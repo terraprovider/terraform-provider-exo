@@ -96,12 +96,14 @@ func (r *hVEAccountSettingsResource) Read(ctx context.Context, req resource.Read
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -223,4 +225,7 @@ func readHVEAccountSettings(ctx context.Context, obj map[string]any, m *hVEAccou
 
 func (r *hVEAccountSettingsResource) reconcileState(cfg, read *hVEAccountSettingsModel) {
 	read.ReplyTo = reconcile.KeepStr(cfg.ReplyTo, read.ReplyTo)
+}
+
+func (r *hVEAccountSettingsResource) reconcileRead(prior, read *hVEAccountSettingsModel) {
 }

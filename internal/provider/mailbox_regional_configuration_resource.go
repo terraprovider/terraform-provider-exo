@@ -140,12 +140,14 @@ func (r *mailboxRegionalConfigurationResource) Read(ctx context.Context, req res
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -354,4 +356,9 @@ func (r *mailboxRegionalConfigurationResource) reconcileState(cfg, read *mailbox
 	read.TimeFormat = reconcile.KeepStr(cfg.TimeFormat, read.TimeFormat)
 	read.TimeZone = reconcile.KeepStr(cfg.TimeZone, read.TimeZone)
 	read.UseCustomRouting = reconcile.KeepBool(cfg.UseCustomRouting, read.UseCustomRouting)
+}
+
+func (r *mailboxRegionalConfigurationResource) reconcileRead(prior, read *mailboxRegionalConfigurationModel) {
+	read.DateFormat = reconcile.KeepStrFold(prior.DateFormat, read.DateFormat)
+	read.TimeFormat = reconcile.KeepStrFold(prior.TimeFormat, read.TimeFormat)
 }

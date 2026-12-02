@@ -121,12 +121,14 @@ func (r *federatedOrganizationIdentifierResource) Read(ctx context.Context, req 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -294,4 +296,7 @@ func (r *federatedOrganizationIdentifierResource) reconcileState(cfg, read *fede
 	read.DelegationFederationTrust = reconcile.KeepStr(cfg.DelegationFederationTrust, read.DelegationFederationTrust)
 	read.Enabled = reconcile.KeepBool(cfg.Enabled, read.Enabled)
 	read.OrganizationContact = reconcile.KeepStr(cfg.OrganizationContact, read.OrganizationContact)
+}
+
+func (r *federatedOrganizationIdentifierResource) reconcileRead(prior, read *federatedOrganizationIdentifierModel) {
 }

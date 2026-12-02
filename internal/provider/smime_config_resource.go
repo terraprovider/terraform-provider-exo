@@ -267,12 +267,14 @@ func (r *smimeConfigResource) Read(ctx context.Context, req resource.ReadRequest
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -774,4 +776,10 @@ func (r *smimeConfigResource) reconcileState(cfg, read *smimeConfigModel) {
 	read.OWAUseKeyIdentifier = reconcile.KeepBool(cfg.OWAUseKeyIdentifier, read.OWAUseKeyIdentifier)
 	read.OWAUseSecondaryProxiesWhenFindingCertificates = reconcile.KeepBool(cfg.OWAUseSecondaryProxiesWhenFindingCertificates, read.OWAUseSecondaryProxiesWhenFindingCertificates)
 	read.SMIMECertificateIssuingCA = reconcile.KeepStr(cfg.SMIMECertificateIssuingCA, read.SMIMECertificateIssuingCA)
+}
+
+func (r *smimeConfigResource) reconcileRead(prior, read *smimeConfigModel) {
+	read.OWAEncryptionAlgorithms = reconcile.KeepStrFold(prior.OWAEncryptionAlgorithms, read.OWAEncryptionAlgorithms)
+	read.OWASenderCertificateAttributesToDisplay = reconcile.KeepStrFold(prior.OWASenderCertificateAttributesToDisplay, read.OWASenderCertificateAttributesToDisplay)
+	read.OWASigningAlgorithms = reconcile.KeepStrFold(prior.OWASigningAlgorithms, read.OWASigningAlgorithms)
 }

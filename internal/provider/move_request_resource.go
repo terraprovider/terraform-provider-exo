@@ -263,12 +263,14 @@ func (r *moveRequestResource) Read(ctx context.Context, req resource.ReadRequest
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -519,4 +521,12 @@ func (r *moveRequestResource) reconcileState(cfg, read *moveRequestModel) {
 	read.SuspendComment = reconcile.KeepStr(cfg.SuspendComment, read.SuspendComment)
 	read.SuspendWhenReadyToComplete = reconcile.KeepBool(cfg.SuspendWhenReadyToComplete, read.SuspendWhenReadyToComplete)
 	read.TargetDeliveryDomain = reconcile.KeepStr(cfg.TargetDeliveryDomain, read.TargetDeliveryDomain)
+}
+
+func (r *moveRequestResource) reconcileRead(prior, read *moveRequestModel) {
+	read.ArchiveDomain = reconcile.KeepStrFold(prior.ArchiveDomain, read.ArchiveDomain)
+	read.BatchName = reconcile.KeepStrFold(prior.BatchName, read.BatchName)
+	read.RemoteArchiveTargetDatabase = reconcile.KeepStrFold(prior.RemoteArchiveTargetDatabase, read.RemoteArchiveTargetDatabase)
+	read.RemoteTargetDatabase = reconcile.KeepStrFold(prior.RemoteTargetDatabase, read.RemoteTargetDatabase)
+	read.SuspendComment = reconcile.KeepStrFold(prior.SuspendComment, read.SuspendComment)
 }

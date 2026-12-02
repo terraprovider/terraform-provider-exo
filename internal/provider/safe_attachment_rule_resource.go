@@ -176,12 +176,14 @@ func (r *safeAttachmentRuleResource) Read(ctx context.Context, req resource.Read
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -361,4 +363,9 @@ func (r *safeAttachmentRuleResource) reconcileState(cfg, read *safeAttachmentRul
 	read.SafeAttachmentPolicy = reconcile.KeepStr(cfg.SafeAttachmentPolicy, read.SafeAttachmentPolicy)
 	read.SentTo = reconcile.KeepSet(cfg.SentTo, read.SentTo)
 	read.SentToMemberOf = reconcile.KeepSet(cfg.SentToMemberOf, read.SentToMemberOf)
+}
+
+func (r *safeAttachmentRuleResource) reconcileRead(prior, read *safeAttachmentRuleModel) {
+	read.Comments = reconcile.KeepStrFold(prior.Comments, read.Comments)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

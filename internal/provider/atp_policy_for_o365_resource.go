@@ -113,12 +113,14 @@ func (r *atpPolicyForO365Resource) Read(ctx context.Context, req resource.ReadRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -278,4 +280,7 @@ func (r *atpPolicyForO365Resource) reconcileState(cfg, read *atpPolicyForO365Mod
 	read.AllowSafeDocsOpen = reconcile.KeepBool(cfg.AllowSafeDocsOpen, read.AllowSafeDocsOpen)
 	read.EnableATPForSPOTeamsODB = reconcile.KeepBool(cfg.EnableATPForSPOTeamsODB, read.EnableATPForSPOTeamsODB)
 	read.EnableSafeDocs = reconcile.KeepBool(cfg.EnableSafeDocs, read.EnableSafeDocs)
+}
+
+func (r *atpPolicyForO365Resource) reconcileRead(prior, read *atpPolicyForO365Model) {
 }

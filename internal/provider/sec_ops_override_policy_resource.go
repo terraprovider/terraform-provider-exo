@@ -132,12 +132,14 @@ func (r *secOpsOverridePolicyResource) Read(ctx context.Context, req resource.Re
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -295,4 +297,9 @@ func (r *secOpsOverridePolicyResource) reconcileState(cfg, read *secOpsOverrideP
 	read.Name = reconcile.KeepStr(cfg.Name, read.Name)
 	read.RemoveSentTo = reconcile.KeepSet(cfg.RemoveSentTo, read.RemoveSentTo)
 	read.SentTo = reconcile.KeepSet(cfg.SentTo, read.SentTo)
+}
+
+func (r *secOpsOverridePolicyResource) reconcileRead(prior, read *secOpsOverridePolicyModel) {
+	read.Comment = reconcile.KeepStrFold(prior.Comment, read.Comment)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

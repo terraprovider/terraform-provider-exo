@@ -120,12 +120,14 @@ func (r *resourceConfigResource) Read(ctx context.Context, req resource.ReadRequ
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -266,4 +268,7 @@ func readResourceConfig(ctx context.Context, obj map[string]any, m *resourceConf
 
 func (r *resourceConfigResource) reconcileState(cfg, read *resourceConfigModel) {
 	read.ResourcePropertySchema = reconcile.KeepSet(cfg.ResourcePropertySchema, read.ResourcePropertySchema)
+}
+
+func (r *resourceConfigResource) reconcileRead(prior, read *resourceConfigModel) {
 }

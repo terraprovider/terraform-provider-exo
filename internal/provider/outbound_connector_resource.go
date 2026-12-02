@@ -225,12 +225,14 @@ func (r *outboundConnectorResource) Read(ctx context.Context, req resource.ReadR
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -548,4 +550,10 @@ func (r *outboundConnectorResource) reconcileState(cfg, read *outboundConnectorM
 	read.TlsSettings = reconcile.KeepStr(cfg.TlsSettings, read.TlsSettings)
 	read.UseMXRecord = reconcile.KeepBool(cfg.UseMXRecord, read.UseMXRecord)
 	read.ValidationRecipients = reconcile.KeepSet(cfg.ValidationRecipients, read.ValidationRecipients)
+}
+
+func (r *outboundConnectorResource) reconcileRead(prior, read *outboundConnectorModel) {
+	read.Comment = reconcile.KeepStrFold(prior.Comment, read.Comment)
+	read.LinkForModifiedConnector = reconcile.KeepStrFold(prior.LinkForModifiedConnector, read.LinkForModifiedConnector)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

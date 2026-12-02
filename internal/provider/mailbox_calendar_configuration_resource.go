@@ -413,12 +413,14 @@ func (r *mailboxCalendarConfigurationResource) Read(ctx context.Context, req res
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -1194,4 +1196,10 @@ func (r *mailboxCalendarConfigurationResource) reconcileState(cfg, read *mailbox
 	read.WorkingHoursStartTime = reconcile.KeepStr(cfg.WorkingHoursStartTime, read.WorkingHoursStartTime)
 	read.WorkingHoursTimeZone = reconcile.KeepStr(cfg.WorkingHoursTimeZone, read.WorkingHoursTimeZone)
 	read.WorkspaceUserEnabled = reconcile.KeepBool(cfg.WorkspaceUserEnabled, read.WorkspaceUserEnabled)
+}
+
+func (r *mailboxCalendarConfigurationResource) reconcileRead(prior, read *mailboxCalendarConfigurationModel) {
+	read.CalendarFeedsPreferredLanguage = reconcile.KeepStrFold(prior.CalendarFeedsPreferredLanguage, read.CalendarFeedsPreferredLanguage)
+	read.CalendarFeedsPreferredRegion = reconcile.KeepStrFold(prior.CalendarFeedsPreferredRegion, read.CalendarFeedsPreferredRegion)
+	read.CalendarFeedsRootPageId = reconcile.KeepStrFold(prior.CalendarFeedsRootPageId, read.CalendarFeedsRootPageId)
 }

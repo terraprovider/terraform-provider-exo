@@ -106,12 +106,14 @@ func (r *clutterResource) Read(ctx context.Context, req resource.ReadRequest, re
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -255,4 +257,7 @@ func readClutter(ctx context.Context, obj map[string]any, m *clutterModel) {
 func (r *clutterResource) reconcileState(cfg, read *clutterModel) {
 	read.Enable = reconcile.KeepBool(cfg.Enable, read.Enable)
 	read.UseCustomRouting = reconcile.KeepBool(cfg.UseCustomRouting, read.UseCustomRouting)
+}
+
+func (r *clutterResource) reconcileRead(prior, read *clutterModel) {
 }

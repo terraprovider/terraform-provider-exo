@@ -127,12 +127,14 @@ func (r *tenantAllowBlockListSpoofItemsResource) Read(ctx context.Context, req r
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -242,4 +244,11 @@ func (r *tenantAllowBlockListSpoofItemsResource) reconcileState(cfg, read *tenan
 	read.SendingInfrastructure = reconcile.KeepStr(cfg.SendingInfrastructure, read.SendingInfrastructure)
 	read.SpoofType = reconcile.KeepStr(cfg.SpoofType, read.SpoofType)
 	read.SpoofedUser = reconcile.KeepStr(cfg.SpoofedUser, read.SpoofedUser)
+}
+
+func (r *tenantAllowBlockListSpoofItemsResource) reconcileRead(prior, read *tenantAllowBlockListSpoofItemsModel) {
+	read.Action = reconcile.KeepStrFold(prior.Action, read.Action)
+	read.SendingInfrastructure = reconcile.KeepStrFold(prior.SendingInfrastructure, read.SendingInfrastructure)
+	read.SpoofType = reconcile.KeepStrFold(prior.SpoofType, read.SpoofType)
+	read.SpoofedUser = reconcile.KeepStrFold(prior.SpoofedUser, read.SpoofedUser)
 }

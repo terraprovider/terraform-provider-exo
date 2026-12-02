@@ -432,12 +432,14 @@ func (r *hostedContentFilterPolicyResource) Read(ctx context.Context, req resour
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -1064,4 +1066,18 @@ func (r *hostedContentFilterPolicyResource) reconcileState(cfg, read *hostedCont
 	read.SpamZapEnabled = reconcile.KeepBool(cfg.SpamZapEnabled, read.SpamZapEnabled)
 	read.TestModeAction = reconcile.KeepStr(cfg.TestModeAction, read.TestModeAction)
 	read.TestModeBccToRecipients = reconcile.KeepSet(cfg.TestModeBccToRecipients, read.TestModeBccToRecipients)
+}
+
+func (r *hostedContentFilterPolicyResource) reconcileRead(prior, read *hostedContentFilterPolicyModel) {
+	read.AddXHeaderValue = reconcile.KeepStrFold(prior.AddXHeaderValue, read.AddXHeaderValue)
+	read.AdminDisplayName = reconcile.KeepStrFold(prior.AdminDisplayName, read.AdminDisplayName)
+	read.BulkQuarantineTag = reconcile.KeepStrFold(prior.BulkQuarantineTag, read.BulkQuarantineTag)
+	read.EndUserSpamNotificationCustomFromName = reconcile.KeepStrFold(prior.EndUserSpamNotificationCustomFromName, read.EndUserSpamNotificationCustomFromName)
+	read.EndUserSpamNotificationCustomSubject = reconcile.KeepStrFold(prior.EndUserSpamNotificationCustomSubject, read.EndUserSpamNotificationCustomSubject)
+	read.HighConfidencePhishQuarantineTag = reconcile.KeepStrFold(prior.HighConfidencePhishQuarantineTag, read.HighConfidencePhishQuarantineTag)
+	read.HighConfidenceSpamQuarantineTag = reconcile.KeepStrFold(prior.HighConfidenceSpamQuarantineTag, read.HighConfidenceSpamQuarantineTag)
+	read.ModifySubjectValue = reconcile.KeepStrFold(prior.ModifySubjectValue, read.ModifySubjectValue)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.PhishQuarantineTag = reconcile.KeepStrFold(prior.PhishQuarantineTag, read.PhishQuarantineTag)
+	read.SpamQuarantineTag = reconcile.KeepStrFold(prior.SpamQuarantineTag, read.SpamQuarantineTag)
 }

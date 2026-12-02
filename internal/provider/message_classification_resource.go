@@ -152,12 +152,14 @@ func (r *messageClassificationResource) Read(ctx context.Context, req resource.R
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -309,4 +311,12 @@ func (r *messageClassificationResource) reconcileState(cfg, read *messageClassif
 	read.RecipientDescription = reconcile.KeepStr(cfg.RecipientDescription, read.RecipientDescription)
 	read.RetainClassificationEnabled = reconcile.KeepBool(cfg.RetainClassificationEnabled, read.RetainClassificationEnabled)
 	read.SenderDescription = reconcile.KeepStr(cfg.SenderDescription, read.SenderDescription)
+}
+
+func (r *messageClassificationResource) reconcileRead(prior, read *messageClassificationModel) {
+	read.ClassificationID = reconcile.KeepStrFold(prior.ClassificationID, read.ClassificationID)
+	read.DisplayName = reconcile.KeepStrFold(prior.DisplayName, read.DisplayName)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.RecipientDescription = reconcile.KeepStrFold(prior.RecipientDescription, read.RecipientDescription)
+	read.SenderDescription = reconcile.KeepStrFold(prior.SenderDescription, read.SenderDescription)
 }

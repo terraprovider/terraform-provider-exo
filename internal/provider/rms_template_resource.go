@@ -96,12 +96,14 @@ func (r *rMSTemplateResource) Read(ctx context.Context, req resource.ReadRequest
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -223,4 +225,7 @@ func readRMSTemplate(ctx context.Context, obj map[string]any, m *rMSTemplateMode
 
 func (r *rMSTemplateResource) reconcileState(cfg, read *rMSTemplateModel) {
 	read.Type = reconcile.KeepStr(cfg.Type, read.Type)
+}
+
+func (r *rMSTemplateResource) reconcileRead(prior, read *rMSTemplateModel) {
 }

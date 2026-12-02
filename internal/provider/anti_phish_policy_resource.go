@@ -351,12 +351,14 @@ func (r *antiPhishPolicyResource) Read(ctx context.Context, req resource.ReadReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -867,4 +869,16 @@ func (r *antiPhishPolicyResource) reconcileState(cfg, read *antiPhishPolicyModel
 	read.TargetedUserQuarantineTag = reconcile.KeepStr(cfg.TargetedUserQuarantineTag, read.TargetedUserQuarantineTag)
 	read.TargetedUsersToProtect = reconcile.KeepSet(cfg.TargetedUsersToProtect, read.TargetedUsersToProtect)
 	read.UnusualCharactersSafetyTipsCustomText = reconcile.KeepStr(cfg.UnusualCharactersSafetyTipsCustomText, read.UnusualCharactersSafetyTipsCustomText)
+}
+
+func (r *antiPhishPolicyResource) reconcileRead(prior, read *antiPhishPolicyModel) {
+	read.AdminDisplayName = reconcile.KeepStrFold(prior.AdminDisplayName, read.AdminDisplayName)
+	read.MailboxIntelligenceQuarantineTag = reconcile.KeepStrFold(prior.MailboxIntelligenceQuarantineTag, read.MailboxIntelligenceQuarantineTag)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.PolicyTag = reconcile.KeepStrFold(prior.PolicyTag, read.PolicyTag)
+	read.SimilarUsersSafetyTipsCustomText = reconcile.KeepStrFold(prior.SimilarUsersSafetyTipsCustomText, read.SimilarUsersSafetyTipsCustomText)
+	read.SpoofQuarantineTag = reconcile.KeepStrFold(prior.SpoofQuarantineTag, read.SpoofQuarantineTag)
+	read.TargetedDomainQuarantineTag = reconcile.KeepStrFold(prior.TargetedDomainQuarantineTag, read.TargetedDomainQuarantineTag)
+	read.TargetedUserQuarantineTag = reconcile.KeepStrFold(prior.TargetedUserQuarantineTag, read.TargetedUserQuarantineTag)
+	read.UnusualCharactersSafetyTipsCustomText = reconcile.KeepStrFold(prior.UnusualCharactersSafetyTipsCustomText, read.UnusualCharactersSafetyTipsCustomText)
 }

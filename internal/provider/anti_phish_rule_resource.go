@@ -176,12 +176,14 @@ func (r *antiPhishRuleResource) Read(ctx context.Context, req resource.ReadReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -361,4 +363,9 @@ func (r *antiPhishRuleResource) reconcileState(cfg, read *antiPhishRuleModel) {
 	read.RecipientDomainIs = reconcile.KeepSet(cfg.RecipientDomainIs, read.RecipientDomainIs)
 	read.SentTo = reconcile.KeepSet(cfg.SentTo, read.SentTo)
 	read.SentToMemberOf = reconcile.KeepSet(cfg.SentToMemberOf, read.SentToMemberOf)
+}
+
+func (r *antiPhishRuleResource) reconcileRead(prior, read *antiPhishRuleModel) {
+	read.Comments = reconcile.KeepStrFold(prior.Comments, read.Comments)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

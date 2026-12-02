@@ -632,12 +632,14 @@ func (r *inboxRuleResource) Read(ctx context.Context, req resource.ReadRequest, 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -1595,4 +1597,15 @@ func (r *inboxRuleResource) reconcileState(cfg, read *inboxRuleModel) {
 	read.WithSensitivity = reconcile.KeepStr(cfg.WithSensitivity, read.WithSensitivity)
 	read.WithinSizeRangeMaximum = reconcile.KeepStr(cfg.WithinSizeRangeMaximum, read.WithinSizeRangeMaximum)
 	read.WithinSizeRangeMinimum = reconcile.KeepStr(cfg.WithinSizeRangeMinimum, read.WithinSizeRangeMinimum)
+}
+
+func (r *inboxRuleResource) reconcileRead(prior, read *inboxRuleModel) {
+	read.BulkCategory = reconcile.KeepStrFold(prior.BulkCategory, read.BulkCategory)
+	read.DisplayAlert = reconcile.KeepStrFold(prior.DisplayAlert, read.DisplayAlert)
+	read.ExceptIfBulkCategory = reconcile.KeepStrFold(prior.ExceptIfBulkCategory, read.ExceptIfBulkCategory)
+	read.ExceptIfFlaggedForAction = reconcile.KeepStrFold(prior.ExceptIfFlaggedForAction, read.ExceptIfFlaggedForAction)
+	read.FlagMessage = reconcile.KeepStrFold(prior.FlagMessage, read.FlagMessage)
+	read.FlaggedForAction = reconcile.KeepStrFold(prior.FlaggedForAction, read.FlaggedForAction)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.PlaySound = reconcile.KeepStrFold(prior.PlaySound, read.PlaySound)
 }

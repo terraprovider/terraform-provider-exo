@@ -295,12 +295,14 @@ func (r *mailboxRestoreRequestResource) Read(ctx context.Context, req resource.R
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -553,4 +555,15 @@ func (r *mailboxRestoreRequestResource) reconcileState(cfg, read *mailboxRestore
 	read.TargetRootFolder = reconcile.KeepStr(cfg.TargetRootFolder, read.TargetRootFolder)
 	read.TargetType = reconcile.KeepStr(cfg.TargetType, read.TargetType)
 	read.TargetWlmLevel = reconcile.KeepStr(cfg.TargetWlmLevel, read.TargetWlmLevel)
+}
+
+func (r *mailboxRestoreRequestResource) reconcileRead(prior, read *mailboxRestoreRequestModel) {
+	read.BatchName = reconcile.KeepStrFold(prior.BatchName, read.BatchName)
+	read.ContentFilter = reconcile.KeepStrFold(prior.ContentFilter, read.ContentFilter)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.RemoteDatabaseGuid = reconcile.KeepStrFold(prior.RemoteDatabaseGuid, read.RemoteDatabaseGuid)
+	read.SourceExchangeGuid = reconcile.KeepStrFold(prior.SourceExchangeGuid, read.SourceExchangeGuid)
+	read.SourceRootFolder = reconcile.KeepStrFold(prior.SourceRootFolder, read.SourceRootFolder)
+	read.SuspendComment = reconcile.KeepStrFold(prior.SuspendComment, read.SuspendComment)
+	read.TargetRootFolder = reconcile.KeepStrFold(prior.TargetRootFolder, read.TargetRootFolder)
 }

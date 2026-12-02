@@ -351,12 +351,14 @@ func (r *owaMailboxPolicyResource) Read(ctx context.Context, req resource.ReadRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -1896,4 +1898,13 @@ func (r *owaMailboxPolicyResource) reconcileState(cfg, read *owaMailboxPolicyMod
 	read.WacViewingOnPublicComputersEnabled = reconcile.KeepBool(cfg.WacViewingOnPublicComputersEnabled, read.WacViewingOnPublicComputersEnabled)
 	read.WeatherEnabled = reconcile.KeepBool(cfg.WeatherEnabled, read.WeatherEnabled)
 	read.WebPartsFrameOptionsType = reconcile.KeepStr(cfg.WebPartsFrameOptionsType, read.WebPartsFrameOptionsType)
+}
+
+func (r *owaMailboxPolicyResource) reconcileRead(prior, read *owaMailboxPolicyModel) {
+	read.BookingsMailboxDomain = reconcile.KeepStrFold(prior.BookingsMailboxDomain, read.BookingsMailboxDomain)
+	read.DefaultTheme = reconcile.KeepStrFold(prior.DefaultTheme, read.DefaultTheme)
+	read.ExternalSPMySiteHostURL = reconcile.KeepStrFold(prior.ExternalSPMySiteHostURL, read.ExternalSPMySiteHostURL)
+	read.InternalSPMySiteHostURL = reconcile.KeepStrFold(prior.InternalSPMySiteHostURL, read.InternalSPMySiteHostURL)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.SetPhotoURL = reconcile.KeepStrFold(prior.SetPhotoURL, read.SetPhotoURL)
 }

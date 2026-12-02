@@ -114,12 +114,14 @@ func (r *managementRoleEntryResource) Read(ctx context.Context, req resource.Rea
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -273,4 +275,7 @@ func (r *managementRoleEntryResource) reconcileState(cfg, read *managementRoleEn
 	read.AddParameter = reconcile.KeepBool(cfg.AddParameter, read.AddParameter)
 	read.Parameters = reconcile.KeepSet(cfg.Parameters, read.Parameters)
 	read.RemoveParameter = reconcile.KeepBool(cfg.RemoveParameter, read.RemoveParameter)
+}
+
+func (r *managementRoleEntryResource) reconcileRead(prior, read *managementRoleEntryModel) {
 }

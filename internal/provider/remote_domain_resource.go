@@ -156,12 +156,14 @@ func (r *remoteDomainResource) Read(ctx context.Context, req resource.ReadReques
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -485,4 +487,10 @@ func (r *remoteDomainResource) reconcileState(cfg, read *remoteDomainModel) {
 	read.TrustedMailInboundEnabled = reconcile.KeepBool(cfg.TrustedMailInboundEnabled, read.TrustedMailInboundEnabled)
 	read.TrustedMailOutboundEnabled = reconcile.KeepBool(cfg.TrustedMailOutboundEnabled, read.TrustedMailOutboundEnabled)
 	read.UseSimpleDisplayName = reconcile.KeepBool(cfg.UseSimpleDisplayName, read.UseSimpleDisplayName)
+}
+
+func (r *remoteDomainResource) reconcileRead(prior, read *remoteDomainModel) {
+	read.CharacterSet = reconcile.KeepStrFold(prior.CharacterSet, read.CharacterSet)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.NonMimeCharacterSet = reconcile.KeepStrFold(prior.NonMimeCharacterSet, read.NonMimeCharacterSet)
 }

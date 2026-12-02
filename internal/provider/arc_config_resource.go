@@ -98,12 +98,14 @@ func (r *arcConfigResource) Read(ctx context.Context, req resource.ReadRequest, 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -222,4 +224,7 @@ func readArcConfig(ctx context.Context, obj map[string]any, m *arcConfigModel) {
 
 func (r *arcConfigResource) reconcileState(cfg, read *arcConfigModel) {
 	read.ArcTrustedSealers = reconcile.KeepSet(cfg.ArcTrustedSealers, read.ArcTrustedSealers)
+}
+
+func (r *arcConfigResource) reconcileRead(prior, read *arcConfigModel) {
 }

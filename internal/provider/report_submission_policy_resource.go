@@ -539,12 +539,14 @@ func (r *reportSubmissionPolicyResource) Read(ctx context.Context, req resource.
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -1278,4 +1280,28 @@ func (r *reportSubmissionPolicyResource) reconcileState(cfg, read *reportSubmiss
 	read.ThirdPartyReportAddresses = reconcile.KeepSet(cfg.ThirdPartyReportAddresses, read.ThirdPartyReportAddresses)
 	read.UserSubmissionOptions = reconcile.KeepInt64(cfg.UserSubmissionOptions, read.UserSubmissionOptions)
 	read.UserSubmissionOptionsMessage = reconcile.KeepStr(cfg.UserSubmissionOptionsMessage, read.UserSubmissionOptionsMessage)
+}
+
+func (r *reportSubmissionPolicyResource) reconcileRead(prior, read *reportSubmissionPolicyModel) {
+	read.JunkReviewResultMessage = reconcile.KeepStrFold(prior.JunkReviewResultMessage, read.JunkReviewResultMessage)
+	read.NotJunkReviewResultMessage = reconcile.KeepStrFold(prior.NotJunkReviewResultMessage, read.NotJunkReviewResultMessage)
+	read.NotificationFooterMessage = reconcile.KeepStrFold(prior.NotificationFooterMessage, read.NotificationFooterMessage)
+	read.PhishingReviewResultMessage = reconcile.KeepStrFold(prior.PhishingReviewResultMessage, read.PhishingReviewResultMessage)
+	read.PostSubmitMessage = reconcile.KeepStrFold(prior.PostSubmitMessage, read.PostSubmitMessage)
+	read.PostSubmitMessageForJunk = reconcile.KeepStrFold(prior.PostSubmitMessageForJunk, read.PostSubmitMessageForJunk)
+	read.PostSubmitMessageForNotJunk = reconcile.KeepStrFold(prior.PostSubmitMessageForNotJunk, read.PostSubmitMessageForNotJunk)
+	read.PostSubmitMessageForPhishing = reconcile.KeepStrFold(prior.PostSubmitMessageForPhishing, read.PostSubmitMessageForPhishing)
+	read.PostSubmitMessageTitle = reconcile.KeepStrFold(prior.PostSubmitMessageTitle, read.PostSubmitMessageTitle)
+	read.PostSubmitMessageTitleForJunk = reconcile.KeepStrFold(prior.PostSubmitMessageTitleForJunk, read.PostSubmitMessageTitleForJunk)
+	read.PostSubmitMessageTitleForNotJunk = reconcile.KeepStrFold(prior.PostSubmitMessageTitleForNotJunk, read.PostSubmitMessageTitleForNotJunk)
+	read.PostSubmitMessageTitleForPhishing = reconcile.KeepStrFold(prior.PostSubmitMessageTitleForPhishing, read.PostSubmitMessageTitleForPhishing)
+	read.PreSubmitMessage = reconcile.KeepStrFold(prior.PreSubmitMessage, read.PreSubmitMessage)
+	read.PreSubmitMessageForJunk = reconcile.KeepStrFold(prior.PreSubmitMessageForJunk, read.PreSubmitMessageForJunk)
+	read.PreSubmitMessageForNotJunk = reconcile.KeepStrFold(prior.PreSubmitMessageForNotJunk, read.PreSubmitMessageForNotJunk)
+	read.PreSubmitMessageForPhishing = reconcile.KeepStrFold(prior.PreSubmitMessageForPhishing, read.PreSubmitMessageForPhishing)
+	read.PreSubmitMessageTitle = reconcile.KeepStrFold(prior.PreSubmitMessageTitle, read.PreSubmitMessageTitle)
+	read.PreSubmitMessageTitleForJunk = reconcile.KeepStrFold(prior.PreSubmitMessageTitleForJunk, read.PreSubmitMessageTitleForJunk)
+	read.PreSubmitMessageTitleForNotJunk = reconcile.KeepStrFold(prior.PreSubmitMessageTitleForNotJunk, read.PreSubmitMessageTitleForNotJunk)
+	read.PreSubmitMessageTitleForPhishing = reconcile.KeepStrFold(prior.PreSubmitMessageTitleForPhishing, read.PreSubmitMessageTitleForPhishing)
+	read.UserSubmissionOptionsMessage = reconcile.KeepStrFold(prior.UserSubmissionOptionsMessage, read.UserSubmissionOptionsMessage)
 }

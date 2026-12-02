@@ -130,12 +130,14 @@ func (r *journalRuleResource) Read(ctx context.Context, req resource.ReadRequest
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -267,4 +269,8 @@ func (r *journalRuleResource) reconcileState(cfg, read *journalRuleModel) {
 	read.Name = reconcile.KeepStr(cfg.Name, read.Name)
 	read.Recipient = reconcile.KeepStr(cfg.Recipient, read.Recipient)
 	read.Scope = reconcile.KeepStr(cfg.Scope, read.Scope)
+}
+
+func (r *journalRuleResource) reconcileRead(prior, read *journalRuleModel) {
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

@@ -142,12 +142,14 @@ func (r *exoPhishSimOverrideRuleResource) Read(ctx context.Context, req resource
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -326,4 +328,9 @@ func (r *exoPhishSimOverrideRuleResource) reconcileState(cfg, read *exoPhishSimO
 	read.RemoveDomains = reconcile.KeepSet(cfg.RemoveDomains, read.RemoveDomains)
 	read.RemoveSenderIpRanges = reconcile.KeepSet(cfg.RemoveSenderIpRanges, read.RemoveSenderIpRanges)
 	read.SenderIpRanges = reconcile.KeepSet(cfg.SenderIpRanges, read.SenderIpRanges)
+}
+
+func (r *exoPhishSimOverrideRuleResource) reconcileRead(prior, read *exoPhishSimOverrideRuleModel) {
+	read.Comment = reconcile.KeepStrFold(prior.Comment, read.Comment)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

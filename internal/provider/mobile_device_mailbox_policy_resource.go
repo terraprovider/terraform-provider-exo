@@ -464,12 +464,14 @@ func (r *mobileDeviceMailboxPolicyResource) Read(ctx context.Context, req resour
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -1195,4 +1197,8 @@ func (r *mobileDeviceMailboxPolicyResource) reconcileState(cfg, read *mobileDevi
 	read.UNCAccessEnabled = reconcile.KeepBool(cfg.UNCAccessEnabled, read.UNCAccessEnabled)
 	read.UnapprovedInROMApplicationList = reconcile.KeepSet(cfg.UnapprovedInROMApplicationList, read.UnapprovedInROMApplicationList)
 	read.WSSAccessEnabled = reconcile.KeepBool(cfg.WSSAccessEnabled, read.WSSAccessEnabled)
+}
+
+func (r *mobileDeviceMailboxPolicyResource) reconcileRead(prior, read *mobileDeviceMailboxPolicyModel) {
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

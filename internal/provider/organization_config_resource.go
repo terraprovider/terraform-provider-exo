@@ -1100,12 +1100,14 @@ func (r *organizationConfigResource) Read(ctx context.Context, req resource.Read
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -3367,4 +3369,11 @@ func (r *organizationConfigResource) reconcileState(cfg, read *organizationConfi
 	read.WebPushNotificationsDisabled = reconcile.KeepBool(cfg.WebPushNotificationsDisabled, read.WebPushNotificationsDisabled)
 	read.WebSuggestedRepliesDisabled = reconcile.KeepBool(cfg.WebSuggestedRepliesDisabled, read.WebSuggestedRepliesDisabled)
 	read.WorkspaceTenantEnabled = reconcile.KeepBool(cfg.WorkspaceTenantEnabled, read.WorkspaceTenantEnabled)
+}
+
+func (r *organizationConfigResource) reconcileRead(prior, read *organizationConfigModel) {
+	read.BookingsNamingPolicyPrefix = reconcile.KeepStrFold(prior.BookingsNamingPolicyPrefix, read.BookingsNamingPolicyPrefix)
+	read.BookingsNamingPolicySuffix = reconcile.KeepStrFold(prior.BookingsNamingPolicySuffix, read.BookingsNamingPolicySuffix)
+	read.EwsAllowedAppIDs = reconcile.KeepStrFold(prior.EwsAllowedAppIDs, read.EwsAllowedAppIDs)
+	read.VisibleMeetingUpdateProperties = reconcile.KeepStrFold(prior.VisibleMeetingUpdateProperties, read.VisibleMeetingUpdateProperties)
 }

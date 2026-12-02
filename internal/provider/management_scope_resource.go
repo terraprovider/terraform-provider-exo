@@ -125,12 +125,14 @@ func (r *managementScopeResource) Read(ctx context.Context, req resource.ReadReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -238,4 +240,9 @@ func (r *managementScopeResource) reconcileState(cfg, read *managementScopeModel
 	read.Name = reconcile.KeepStr(cfg.Name, read.Name)
 	read.RecipientRestrictionFilter = reconcile.KeepStr(cfg.RecipientRestrictionFilter, read.RecipientRestrictionFilter)
 	read.RecipientRoot = reconcile.KeepStr(cfg.RecipientRoot, read.RecipientRoot)
+}
+
+func (r *managementScopeResource) reconcileRead(prior, read *managementScopeModel) {
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.RecipientRestrictionFilter = reconcile.KeepStrFold(prior.RecipientRestrictionFilter, read.RecipientRestrictionFilter)
 }

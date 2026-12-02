@@ -181,12 +181,14 @@ func (r *hostedOutboundSpamFilterPolicyResource) Read(ctx context.Context, req r
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -410,4 +412,9 @@ func (r *hostedOutboundSpamFilterPolicyResource) reconcileState(cfg, read *hoste
 	read.RecipientLimitInternalPerHour = reconcile.KeepInt64(cfg.RecipientLimitInternalPerHour, read.RecipientLimitInternalPerHour)
 	read.RecipientLimitPerDay = reconcile.KeepInt64(cfg.RecipientLimitPerDay, read.RecipientLimitPerDay)
 	read.RecommendedPolicyType = reconcile.KeepStr(cfg.RecommendedPolicyType, read.RecommendedPolicyType)
+}
+
+func (r *hostedOutboundSpamFilterPolicyResource) reconcileRead(prior, read *hostedOutboundSpamFilterPolicyModel) {
+	read.AdminDisplayName = reconcile.KeepStrFold(prior.AdminDisplayName, read.AdminDisplayName)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

@@ -101,12 +101,14 @@ func (r *mailboxIRMAccessResource) Read(ctx context.Context, req resource.ReadRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -238,4 +240,7 @@ func readMailboxIRMAccess(ctx context.Context, obj map[string]any, m *mailboxIRM
 func (r *mailboxIRMAccessResource) reconcileState(cfg, read *mailboxIRMAccessModel) {
 	read.AccessLevel = reconcile.KeepStr(cfg.AccessLevel, read.AccessLevel)
 	read.User = reconcile.KeepStr(cfg.User, read.User)
+}
+
+func (r *mailboxIRMAccessResource) reconcileRead(prior, read *mailboxIRMAccessModel) {
 }

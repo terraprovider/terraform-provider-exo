@@ -238,12 +238,14 @@ func (r *appResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -451,4 +453,16 @@ func (r *appResource) reconcileState(cfg, read *appModel) {
 	read.Url = reconcile.KeepStr(cfg.Url, read.Url)
 	read.UserList = reconcile.KeepSet(cfg.UserList, read.UserList)
 	read.Version = reconcile.KeepStr(cfg.Version, read.Version)
+}
+
+func (r *appResource) reconcileRead(prior, read *appModel) {
+	read.AppState = reconcile.KeepStrFold(prior.AppState, read.AppState)
+	read.AppType = reconcile.KeepStrFold(prior.AppType, read.AppType)
+	read.Etoken = reconcile.KeepStrFold(prior.Etoken, read.Etoken)
+	read.MarketplaceAssetID = reconcile.KeepStrFold(prior.MarketplaceAssetID, read.MarketplaceAssetID)
+	read.MarketplaceCorrelationID = reconcile.KeepStrFold(prior.MarketplaceCorrelationID, read.MarketplaceCorrelationID)
+	read.MarketplaceQueryMarket = reconcile.KeepStrFold(prior.MarketplaceQueryMarket, read.MarketplaceQueryMarket)
+	read.MarketplaceServicesUrl = reconcile.KeepStrFold(prior.MarketplaceServicesUrl, read.MarketplaceServicesUrl)
+	read.MarketplaceUserProfileType = reconcile.KeepStrFold(prior.MarketplaceUserProfileType, read.MarketplaceUserProfileType)
+	read.Version = reconcile.KeepStrFold(prior.Version, read.Version)
 }

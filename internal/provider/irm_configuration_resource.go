@@ -222,12 +222,14 @@ func (r *iRMConfigurationResource) Read(ctx context.Context, req resource.ReadRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -596,4 +598,7 @@ func (r *iRMConfigurationResource) reconcileState(cfg, read *iRMConfigurationMod
 	read.SimplifiedClientAccessEnabled = reconcile.KeepBool(cfg.SimplifiedClientAccessEnabled, read.SimplifiedClientAccessEnabled)
 	read.SimplifiedClientAccessEncryptOnlyDisabled = reconcile.KeepBool(cfg.SimplifiedClientAccessEncryptOnlyDisabled, read.SimplifiedClientAccessEncryptOnlyDisabled)
 	read.TransportDecryptionSetting = reconcile.KeepStr(cfg.TransportDecryptionSetting, read.TransportDecryptionSetting)
+}
+
+func (r *iRMConfigurationResource) reconcileRead(prior, read *iRMConfigurationModel) {
 }

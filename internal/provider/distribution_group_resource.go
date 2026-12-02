@@ -323,12 +323,14 @@ func (r *distributionGroupResource) Read(ctx context.Context, req resource.ReadR
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -1049,6 +1051,30 @@ func (r *distributionGroupResource) reconcileState(cfg, read *distributionGroupM
 	read.UpdateMemberCount = reconcile.KeepBool(cfg.UpdateMemberCount, read.UpdateMemberCount)
 	read.WindowsEmailAddress = reconcile.KeepStr(cfg.WindowsEmailAddress, read.WindowsEmailAddress)
 	read.Members = reconcile.KeepSet(cfg.Members, read.Members)
+}
+
+func (r *distributionGroupResource) reconcileRead(prior, read *distributionGroupModel) {
+	read.Alias = reconcile.KeepStrFold(prior.Alias, read.Alias)
+	read.CustomAttribute1 = reconcile.KeepStrFold(prior.CustomAttribute1, read.CustomAttribute1)
+	read.CustomAttribute10 = reconcile.KeepStrFold(prior.CustomAttribute10, read.CustomAttribute10)
+	read.CustomAttribute11 = reconcile.KeepStrFold(prior.CustomAttribute11, read.CustomAttribute11)
+	read.CustomAttribute12 = reconcile.KeepStrFold(prior.CustomAttribute12, read.CustomAttribute12)
+	read.CustomAttribute13 = reconcile.KeepStrFold(prior.CustomAttribute13, read.CustomAttribute13)
+	read.CustomAttribute14 = reconcile.KeepStrFold(prior.CustomAttribute14, read.CustomAttribute14)
+	read.CustomAttribute15 = reconcile.KeepStrFold(prior.CustomAttribute15, read.CustomAttribute15)
+	read.CustomAttribute2 = reconcile.KeepStrFold(prior.CustomAttribute2, read.CustomAttribute2)
+	read.CustomAttribute3 = reconcile.KeepStrFold(prior.CustomAttribute3, read.CustomAttribute3)
+	read.CustomAttribute4 = reconcile.KeepStrFold(prior.CustomAttribute4, read.CustomAttribute4)
+	read.CustomAttribute5 = reconcile.KeepStrFold(prior.CustomAttribute5, read.CustomAttribute5)
+	read.CustomAttribute6 = reconcile.KeepStrFold(prior.CustomAttribute6, read.CustomAttribute6)
+	read.CustomAttribute7 = reconcile.KeepStrFold(prior.CustomAttribute7, read.CustomAttribute7)
+	read.CustomAttribute8 = reconcile.KeepStrFold(prior.CustomAttribute8, read.CustomAttribute8)
+	read.CustomAttribute9 = reconcile.KeepStrFold(prior.CustomAttribute9, read.CustomAttribute9)
+	read.DisplayName = reconcile.KeepStrFold(prior.DisplayName, read.DisplayName)
+	read.MailTip = reconcile.KeepStrFold(prior.MailTip, read.MailTip)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.Notes = reconcile.KeepStrFold(prior.Notes, read.Notes)
+	read.SimpleDisplayName = reconcile.KeepStrFold(prior.SimpleDisplayName, read.SimpleDisplayName)
 }
 
 func readDistributionGroupMembers(ctx context.Context, svc *exo.Service, identity string, m *distributionGroupModel) {

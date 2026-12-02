@@ -275,12 +275,14 @@ func (r *transportConfigResource) Read(ctx context.Context, req resource.ReadReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -793,4 +795,7 @@ func (r *transportConfigResource) reconcileState(cfg, read *transportConfigModel
 	read.Rfc2231EncodingEnabled = reconcile.KeepBool(cfg.Rfc2231EncodingEnabled, read.Rfc2231EncodingEnabled)
 	read.SmtpClientAuthenticationDisabled = reconcile.KeepBool(cfg.SmtpClientAuthenticationDisabled, read.SmtpClientAuthenticationDisabled)
 	read.VoicemailJournalingEnabled = reconcile.KeepBool(cfg.VoicemailJournalingEnabled, read.VoicemailJournalingEnabled)
+}
+
+func (r *transportConfigResource) reconcileRead(prior, read *transportConfigModel) {
 }

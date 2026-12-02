@@ -519,12 +519,14 @@ func (r *migrationBatchResource) Read(ctx context.Context, req resource.ReadRequ
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -898,4 +900,16 @@ func (r *migrationBatchResource) reconcileState(cfg, read *migrationBatchModel) 
 	read.WorkflowControlFlags = reconcile.KeepStr(cfg.WorkflowControlFlags, read.WorkflowControlFlags)
 	read.WorkflowTemplate = reconcile.KeepStr(cfg.WorkflowTemplate, read.WorkflowTemplate)
 	read.XMLData = reconcile.KeepStr(cfg.XMLData, read.XMLData)
+}
+
+func (r *migrationBatchResource) reconcileRead(prior, read *migrationBatchModel) {
+	read.ArchiveDomain = reconcile.KeepStrFold(prior.ArchiveDomain, read.ArchiveDomain)
+	read.ConnectionLogicalId = reconcile.KeepStrFold(prior.ConnectionLogicalId, read.ConnectionLogicalId)
+	read.ContentFilter = reconcile.KeepStrFold(prior.ContentFilter, read.ContentFilter)
+	read.Format = reconcile.KeepStrFold(prior.Format, read.Format)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.SlackWorkspaceId = reconcile.KeepStrFold(prior.SlackWorkspaceId, read.SlackWorkspaceId)
+	read.SourcePFPrimaryMailboxGuid = reconcile.KeepStrFold(prior.SourcePFPrimaryMailboxGuid, read.SourcePFPrimaryMailboxGuid)
+	read.StagedRollOutGroupId = reconcile.KeepStrFold(prior.StagedRollOutGroupId, read.StagedRollOutGroupId)
+	read.WorkflowTemplate = reconcile.KeepStrFold(prior.WorkflowTemplate, read.WorkflowTemplate)
 }

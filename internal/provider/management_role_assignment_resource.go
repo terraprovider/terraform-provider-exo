@@ -179,12 +179,14 @@ func (r *managementRoleAssignmentResource) Read(ctx context.Context, req resourc
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -350,4 +352,8 @@ func (r *managementRoleAssignmentResource) reconcileState(cfg, read *managementR
 	read.Role = reconcile.KeepStr(cfg.Role, read.Role)
 	read.SecurityGroup = reconcile.KeepStr(cfg.SecurityGroup, read.SecurityGroup)
 	read.User = reconcile.KeepStr(cfg.User, read.User)
+}
+
+func (r *managementRoleAssignmentResource) reconcileRead(prior, read *managementRoleAssignmentModel) {
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

@@ -148,12 +148,14 @@ func (r *eventsFromEmailConfigurationResource) Read(ctx context.Context, req res
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -370,4 +372,15 @@ func (r *eventsFromEmailConfigurationResource) reconcileState(cfg, read *eventsF
 	read.RentalCarReservationProcessingLevel = reconcile.KeepStr(cfg.RentalCarReservationProcessingLevel, read.RentalCarReservationProcessingLevel)
 	read.ResetSettings = reconcile.KeepBool(cfg.ResetSettings, read.ResetSettings)
 	read.ServiceReservationProcessingLevel = reconcile.KeepStr(cfg.ServiceReservationProcessingLevel, read.ServiceReservationProcessingLevel)
+}
+
+func (r *eventsFromEmailConfigurationResource) reconcileRead(prior, read *eventsFromEmailConfigurationModel) {
+	read.EventReservationProcessingLevel = reconcile.KeepStrFold(prior.EventReservationProcessingLevel, read.EventReservationProcessingLevel)
+	read.FlightReservationProcessingLevel = reconcile.KeepStrFold(prior.FlightReservationProcessingLevel, read.FlightReservationProcessingLevel)
+	read.FoodEstablishmentReservationProcessingLevel = reconcile.KeepStrFold(prior.FoodEstablishmentReservationProcessingLevel, read.FoodEstablishmentReservationProcessingLevel)
+	read.InvoiceProcessingLevel = reconcile.KeepStrFold(prior.InvoiceProcessingLevel, read.InvoiceProcessingLevel)
+	read.LodgingReservationProcessingLevel = reconcile.KeepStrFold(prior.LodgingReservationProcessingLevel, read.LodgingReservationProcessingLevel)
+	read.ParcelDeliveryProcessingLevel = reconcile.KeepStrFold(prior.ParcelDeliveryProcessingLevel, read.ParcelDeliveryProcessingLevel)
+	read.RentalCarReservationProcessingLevel = reconcile.KeepStrFold(prior.RentalCarReservationProcessingLevel, read.RentalCarReservationProcessingLevel)
+	read.ServiceReservationProcessingLevel = reconcile.KeepStrFold(prior.ServiceReservationProcessingLevel, read.ServiceReservationProcessingLevel)
 }

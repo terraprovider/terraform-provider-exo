@@ -457,12 +457,14 @@ func (r *activeSyncMailboxPolicyResource) Read(ctx context.Context, req resource
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -1175,4 +1177,8 @@ func (r *activeSyncMailboxPolicyResource) reconcileState(cfg, read *activeSyncMa
 	read.UNCAccessEnabled = reconcile.KeepBool(cfg.UNCAccessEnabled, read.UNCAccessEnabled)
 	read.UnapprovedInROMApplicationList = reconcile.KeepSet(cfg.UnapprovedInROMApplicationList, read.UnapprovedInROMApplicationList)
 	read.WSSAccessEnabled = reconcile.KeepBool(cfg.WSSAccessEnabled, read.WSSAccessEnabled)
+}
+
+func (r *activeSyncMailboxPolicyResource) reconcileRead(prior, read *activeSyncMailboxPolicyModel) {
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

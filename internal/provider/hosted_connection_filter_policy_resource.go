@@ -144,12 +144,14 @@ func (r *hostedConnectionFilterPolicyResource) Read(ctx context.Context, req res
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -324,4 +326,10 @@ func (r *hostedConnectionFilterPolicyResource) reconcileState(cfg, read *hostedC
 	read.IPBlockList = reconcile.KeepSet(cfg.IPBlockList, read.IPBlockList)
 	read.MakeDefault = reconcile.KeepBool(cfg.MakeDefault, read.MakeDefault)
 	read.Name = reconcile.KeepStr(cfg.Name, read.Name)
+}
+
+func (r *hostedConnectionFilterPolicyResource) reconcileRead(prior, read *hostedConnectionFilterPolicyModel) {
+	read.AdminDisplayName = reconcile.KeepStrFold(prior.AdminDisplayName, read.AdminDisplayName)
+	read.ConfigurationXmlRaw = reconcile.KeepStrFold(prior.ConfigurationXmlRaw, read.ConfigurationXmlRaw)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

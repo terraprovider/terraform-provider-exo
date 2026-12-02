@@ -129,12 +129,14 @@ func (r *sharingPolicyResource) Read(ctx context.Context, req resource.ReadReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -281,4 +283,8 @@ func (r *sharingPolicyResource) reconcileState(cfg, read *sharingPolicyModel) {
 	read.Domains = reconcile.KeepSet(cfg.Domains, read.Domains)
 	read.Enabled = reconcile.KeepBool(cfg.Enabled, read.Enabled)
 	read.Name = reconcile.KeepStr(cfg.Name, read.Name)
+}
+
+func (r *sharingPolicyResource) reconcileRead(prior, read *sharingPolicyModel) {
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

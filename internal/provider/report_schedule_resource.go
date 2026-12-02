@@ -182,12 +182,14 @@ func (r *reportScheduleResource) Read(ctx context.Context, req resource.ReadRequ
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -384,4 +386,10 @@ func (r *reportScheduleResource) reconcileState(cfg, read *reportScheduleModel) 
 	read.SenderAddress = reconcile.KeepStr(cfg.SenderAddress, read.SenderAddress)
 	read.StartDate = reconcile.KeepStr(cfg.StartDate, read.StartDate)
 	read.TransportRuleId = reconcile.KeepStr(cfg.TransportRuleId, read.TransportRuleId)
+}
+
+func (r *reportScheduleResource) reconcileRead(prior, read *reportScheduleModel) {
+	read.RecipientAddress = reconcile.KeepStrFold(prior.RecipientAddress, read.RecipientAddress)
+	read.ScheduleName = reconcile.KeepStrFold(prior.ScheduleName, read.ScheduleName)
+	read.SenderAddress = reconcile.KeepStrFold(prior.SenderAddress, read.SenderAddress)
 }

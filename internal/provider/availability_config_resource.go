@@ -115,12 +115,14 @@ func (r *availabilityConfigResource) Read(ctx context.Context, req resource.Read
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -245,4 +247,7 @@ func readAvailabilityConfig(ctx context.Context, obj map[string]any, m *availabi
 func (r *availabilityConfigResource) reconcileState(cfg, read *availabilityConfigModel) {
 	read.AllowedTenantIds = reconcile.KeepSet(cfg.AllowedTenantIds, read.AllowedTenantIds)
 	read.OrgWideAccount = reconcile.KeepStr(cfg.OrgWideAccount, read.OrgWideAccount)
+}
+
+func (r *availabilityConfigResource) reconcileRead(prior, read *availabilityConfigModel) {
 }

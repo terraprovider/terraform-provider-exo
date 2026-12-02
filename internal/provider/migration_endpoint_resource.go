@@ -291,12 +291,14 @@ func (r *migrationEndpointResource) Read(ctx context.Context, req resource.ReadR
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -558,4 +560,16 @@ func (r *migrationEndpointResource) reconcileState(cfg, read *migrationEndpointM
 	read.SkipVerification = reconcile.KeepBool(cfg.SkipVerification, read.SkipVerification)
 	read.SourceMailboxLegacyDN = reconcile.KeepStr(cfg.SourceMailboxLegacyDN, read.SourceMailboxLegacyDN)
 	read.TestMailbox = reconcile.KeepStr(cfg.TestMailbox, read.TestMailbox)
+}
+
+func (r *migrationEndpointResource) reconcileRead(prior, read *migrationEndpointModel) {
+	read.AppSecretKeyVaultUrl = reconcile.KeepStrFold(prior.AppSecretKeyVaultUrl, read.AppSecretKeyVaultUrl)
+	read.ApplicationId = reconcile.KeepStrFold(prior.ApplicationId, read.ApplicationId)
+	read.ExchangeServer = reconcile.KeepStrFold(prior.ExchangeServer, read.ExchangeServer)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.NspiServer = reconcile.KeepStrFold(prior.NspiServer, read.NspiServer)
+	read.PublicFolderDatabaseServerLegacyDN = reconcile.KeepStrFold(prior.PublicFolderDatabaseServerLegacyDN, read.PublicFolderDatabaseServerLegacyDN)
+	read.RedirectUri = reconcile.KeepStrFold(prior.RedirectUri, read.RedirectUri)
+	read.RemoteTenant = reconcile.KeepStrFold(prior.RemoteTenant, read.RemoteTenant)
+	read.SourceMailboxLegacyDN = reconcile.KeepStrFold(prior.SourceMailboxLegacyDN, read.SourceMailboxLegacyDN)
 }

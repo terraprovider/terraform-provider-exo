@@ -189,12 +189,14 @@ func (r *mailboxJunkEmailConfigurationResource) Read(ctx context.Context, req re
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -454,4 +456,7 @@ func (r *mailboxJunkEmailConfigurationResource) reconcileState(cfg, read *mailbo
 	read.TrustedListsOnly = reconcile.KeepBool(cfg.TrustedListsOnly, read.TrustedListsOnly)
 	read.TrustedRecipientsAndDomains = reconcile.KeepSet(cfg.TrustedRecipientsAndDomains, read.TrustedRecipientsAndDomains)
 	read.TrustedSendersAndDomains = reconcile.KeepSet(cfg.TrustedSendersAndDomains, read.TrustedSendersAndDomains)
+}
+
+func (r *mailboxJunkEmailConfigurationResource) reconcileRead(prior, read *mailboxJunkEmailConfigurationModel) {
 }

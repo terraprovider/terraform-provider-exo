@@ -178,12 +178,14 @@ func (r *hostedOutboundSpamFilterRuleResource) Read(ctx context.Context, req res
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -363,4 +365,9 @@ func (r *hostedOutboundSpamFilterRuleResource) reconcileState(cfg, read *hostedO
 	read.Name = reconcile.KeepStr(cfg.Name, read.Name)
 	read.Priority = reconcile.KeepInt64(cfg.Priority, read.Priority)
 	read.SenderDomainIs = reconcile.KeepSet(cfg.SenderDomainIs, read.SenderDomainIs)
+}
+
+func (r *hostedOutboundSpamFilterRuleResource) reconcileRead(prior, read *hostedOutboundSpamFilterRuleModel) {
+	read.Comments = reconcile.KeepStrFold(prior.Comments, read.Comments)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

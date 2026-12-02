@@ -137,12 +137,14 @@ func (r *dlpPolicyResource) Read(ctx context.Context, req resource.ReadRequest, 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -265,4 +267,10 @@ func (r *dlpPolicyResource) reconcileState(cfg, read *dlpPolicyModel) {
 	read.State = reconcile.KeepStr(cfg.State, read.State)
 	read.Template = reconcile.KeepStr(cfg.Template, read.Template)
 	read.TemplateData = reconcile.KeepStr(cfg.TemplateData, read.TemplateData)
+}
+
+func (r *dlpPolicyResource) reconcileRead(prior, read *dlpPolicyModel) {
+	read.Description = reconcile.KeepStrFold(prior.Description, read.Description)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.Template = reconcile.KeepStrFold(prior.Template, read.Template)
 }

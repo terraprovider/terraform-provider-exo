@@ -133,12 +133,14 @@ func (r *reportSubmissionRuleResource) Read(ctx context.Context, req resource.Re
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -270,4 +272,9 @@ func (r *reportSubmissionRuleResource) reconcileState(cfg, read *reportSubmissio
 	read.Name = reconcile.KeepStr(cfg.Name, read.Name)
 	read.ReportSubmissionPolicy = reconcile.KeepStr(cfg.ReportSubmissionPolicy, read.ReportSubmissionPolicy)
 	read.SentTo = reconcile.KeepSet(cfg.SentTo, read.SentTo)
+}
+
+func (r *reportSubmissionRuleResource) reconcileRead(prior, read *reportSubmissionRuleModel) {
+	read.Comments = reconcile.KeepStrFold(prior.Comments, read.Comments)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

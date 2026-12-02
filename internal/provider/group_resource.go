@@ -181,12 +181,14 @@ func (r *groupResource) Read(ctx context.Context, req resource.ReadRequest, resp
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	prior := state
 	if !r.refresh(ctx, r.identityOf(state), &state, &resp.Diagnostics, nil) {
 		if !resp.Diagnostics.HasError() {
 			resp.State.RemoveResource(ctx)
 		}
 		return
 	}
+	r.reconcileRead(&prior, &state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -444,4 +446,12 @@ func (r *groupResource) reconcileState(cfg, read *groupModel) {
 	read.SimpleDisplayName = reconcile.KeepStr(cfg.SimpleDisplayName, read.SimpleDisplayName)
 	read.Universal = reconcile.KeepBool(cfg.Universal, read.Universal)
 	read.WindowsEmailAddress = reconcile.KeepStr(cfg.WindowsEmailAddress, read.WindowsEmailAddress)
+}
+
+func (r *groupResource) reconcileRead(prior, read *groupModel) {
+	read.DisplayName = reconcile.KeepStrFold(prior.DisplayName, read.DisplayName)
+	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.Notes = reconcile.KeepStrFold(prior.Notes, read.Notes)
+	read.PhoneticDisplayName = reconcile.KeepStrFold(prior.PhoneticDisplayName, read.PhoneticDisplayName)
+	read.SimpleDisplayName = reconcile.KeepStrFold(prior.SimpleDisplayName, read.SimpleDisplayName)
 }
