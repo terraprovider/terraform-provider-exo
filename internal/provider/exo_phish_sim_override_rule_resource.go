@@ -333,4 +333,5 @@ func (r *exoPhishSimOverrideRuleResource) reconcileState(cfg, read *exoPhishSimO
 func (r *exoPhishSimOverrideRuleResource) reconcileRead(prior, read *exoPhishSimOverrideRuleModel) {
 	read.Comment = reconcile.KeepStrFold(prior.Comment, read.Comment)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.Policy = reconcile.KeepStrFold(prior.Policy, read.Policy)
 }

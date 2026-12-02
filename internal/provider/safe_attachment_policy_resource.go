@@ -313,7 +313,10 @@ func (r *safeAttachmentPolicyResource) reconcileState(cfg, read *safeAttachmentP
 }
 
 func (r *safeAttachmentPolicyResource) reconcileRead(prior, read *safeAttachmentPolicyModel) {
+	read.Action = reconcile.KeepStrFold(prior.Action, read.Action)
 	read.AdminDisplayName = reconcile.KeepStrFold(prior.AdminDisplayName, read.AdminDisplayName)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 	read.QuarantineTag = reconcile.KeepStrFold(prior.QuarantineTag, read.QuarantineTag)
+	read.RecommendedPolicyType = reconcile.KeepStrFold(prior.RecommendedPolicyType, read.RecommendedPolicyType)
+	read.RedirectAddress = reconcile.KeepStrFold(prior.RedirectAddress, read.RedirectAddress)
 }

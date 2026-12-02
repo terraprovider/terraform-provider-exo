@@ -364,4 +364,5 @@ func (r *ldapDirectoryResource) reconcileRead(prior, read *ldapDirectoryModel) {
 	read.BaseDn = reconcile.KeepStrFold(prior.BaseDn, read.BaseDn)
 	read.Host = reconcile.KeepStrFold(prior.Host, read.Host)
 	read.Id = reconcile.KeepStrFold(prior.Id, read.Id)
+	read.Organization = reconcile.KeepStrFold(prior.Organization, read.Organization)
 }

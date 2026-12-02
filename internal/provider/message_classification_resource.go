@@ -316,6 +316,8 @@ func (r *messageClassificationResource) reconcileState(cfg, read *messageClassif
 func (r *messageClassificationResource) reconcileRead(prior, read *messageClassificationModel) {
 	read.ClassificationID = reconcile.KeepStrFold(prior.ClassificationID, read.ClassificationID)
 	read.DisplayName = reconcile.KeepStrFold(prior.DisplayName, read.DisplayName)
+	read.DisplayPrecedence = reconcile.KeepStrFold(prior.DisplayPrecedence, read.DisplayPrecedence)
+	read.Locale = reconcile.KeepStrFold(prior.Locale, read.Locale)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 	read.RecipientDescription = reconcile.KeepStrFold(prior.RecipientDescription, read.RecipientDescription)
 	read.SenderDescription = reconcile.KeepStrFold(prior.SenderDescription, read.SenderDescription)

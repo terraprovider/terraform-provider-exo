@@ -549,5 +549,8 @@ func (r *safeLinksPolicyResource) reconcileState(cfg, read *safeLinksPolicyModel
 func (r *safeLinksPolicyResource) reconcileRead(prior, read *safeLinksPolicyModel) {
 	read.AdminDisplayName = reconcile.KeepStrFold(prior.AdminDisplayName, read.AdminDisplayName)
 	read.CustomNotificationText = reconcile.KeepStrFold(prior.CustomNotificationText, read.CustomNotificationText)
+	read.CustomUrlList = reconcile.KeepStrFold(prior.CustomUrlList, read.CustomUrlList)
+	read.LocalizedNotificationTextList = reconcile.KeepStrFold(prior.LocalizedNotificationTextList, read.LocalizedNotificationTextList)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.RecommendedPolicyType = reconcile.KeepStrFold(prior.RecommendedPolicyType, read.RecommendedPolicyType)
 }

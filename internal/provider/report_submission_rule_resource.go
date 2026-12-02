@@ -277,4 +277,5 @@ func (r *reportSubmissionRuleResource) reconcileState(cfg, read *reportSubmissio
 func (r *reportSubmissionRuleResource) reconcileRead(prior, read *reportSubmissionRuleModel) {
 	read.Comments = reconcile.KeepStrFold(prior.Comments, read.Comments)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.ReportSubmissionPolicy = reconcile.KeepStrFold(prior.ReportSubmissionPolicy, read.ReportSubmissionPolicy)
 }

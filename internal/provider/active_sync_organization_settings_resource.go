@@ -406,6 +406,8 @@ func (r *activeSyncOrganizationSettingsResource) reconcileState(cfg, read *activ
 }
 
 func (r *activeSyncOrganizationSettingsResource) reconcileRead(prior, read *activeSyncOrganizationSettingsModel) {
+	read.DefaultAccessLevel = reconcile.KeepStrFold(prior.DefaultAccessLevel, read.DefaultAccessLevel)
 	read.OtaNotificationMailInsert = reconcile.KeepStrFold(prior.OtaNotificationMailInsert, read.OtaNotificationMailInsert)
+	read.TenantAdminPreference = reconcile.KeepStrFold(prior.TenantAdminPreference, read.TenantAdminPreference)
 	read.UserMailInsert = reconcile.KeepStrFold(prior.UserMailInsert, read.UserMailInsert)
 }

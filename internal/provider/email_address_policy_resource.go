@@ -283,4 +283,5 @@ func (r *emailAddressPolicyResource) reconcileRead(prior, read *emailAddressPoli
 	read.EnabledPrimarySMTPAddressTemplate = reconcile.KeepStrFold(prior.EnabledPrimarySMTPAddressTemplate, read.EnabledPrimarySMTPAddressTemplate)
 	read.ManagedByFilter = reconcile.KeepStrFold(prior.ManagedByFilter, read.ManagedByFilter)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.Priority = reconcile.KeepStrFold(prior.Priority, read.Priority)
 }

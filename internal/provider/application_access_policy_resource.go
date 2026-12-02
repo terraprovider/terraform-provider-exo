@@ -240,5 +240,7 @@ func (r *applicationAccessPolicyResource) reconcileState(cfg, read *applicationA
 }
 
 func (r *applicationAccessPolicyResource) reconcileRead(prior, read *applicationAccessPolicyModel) {
+	read.AccessRight = reconcile.KeepStrFold(prior.AccessRight, read.AccessRight)
 	read.Description = reconcile.KeepStrFold(prior.Description, read.Description)
+	read.PolicyScopeGroupId = reconcile.KeepStrFold(prior.PolicyScopeGroupId, read.PolicyScopeGroupId)
 }

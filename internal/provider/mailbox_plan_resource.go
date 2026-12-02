@@ -372,4 +372,13 @@ func (r *mailboxPlanResource) reconcileState(cfg, read *mailboxPlanModel) {
 }
 
 func (r *mailboxPlanResource) reconcileRead(prior, read *mailboxPlanModel) {
+	read.IssueWarningQuota = reconcile.KeepStrFold(prior.IssueWarningQuota, read.IssueWarningQuota)
+	read.MaxReceiveSize = reconcile.KeepStrFold(prior.MaxReceiveSize, read.MaxReceiveSize)
+	read.MaxSendSize = reconcile.KeepStrFold(prior.MaxSendSize, read.MaxSendSize)
+	read.ProhibitSendQuota = reconcile.KeepStrFold(prior.ProhibitSendQuota, read.ProhibitSendQuota)
+	read.ProhibitSendReceiveQuota = reconcile.KeepStrFold(prior.ProhibitSendReceiveQuota, read.ProhibitSendReceiveQuota)
+	read.RecipientLimits = reconcile.KeepStrFold(prior.RecipientLimits, read.RecipientLimits)
+	read.RetainDeletedItemsFor = reconcile.KeepStrFold(prior.RetainDeletedItemsFor, read.RetainDeletedItemsFor)
+	read.RetentionPolicy = reconcile.KeepStrFold(prior.RetentionPolicy, read.RetentionPolicy)
+	read.RoleAssignmentPolicy = reconcile.KeepStrFold(prior.RoleAssignmentPolicy, read.RoleAssignmentPolicy)
 }

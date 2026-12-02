@@ -389,4 +389,8 @@ func (r *mailboxCalendarFolderResource) reconcileState(cfg, read *mailboxCalenda
 }
 
 func (r *mailboxCalendarFolderResource) reconcileRead(prior, read *mailboxCalendarFolderModel) {
+	read.DetailLevel = reconcile.KeepStrFold(prior.DetailLevel, read.DetailLevel)
+	read.PublishDateRangeFrom = reconcile.KeepStrFold(prior.PublishDateRangeFrom, read.PublishDateRangeFrom)
+	read.PublishDateRangeTo = reconcile.KeepStrFold(prior.PublishDateRangeTo, read.PublishDateRangeTo)
+	read.SharedCalendarSyncStartDate = reconcile.KeepStrFold(prior.SharedCalendarSyncStartDate, read.SharedCalendarSyncStartDate)
 }

@@ -1043,4 +1043,6 @@ func (r *calendarProcessingResource) reconcileState(cfg, read *calendarProcessin
 
 func (r *calendarProcessingResource) reconcileRead(prior, read *calendarProcessingModel) {
 	read.AdditionalResponse = reconcile.KeepStrFold(prior.AdditionalResponse, read.AdditionalResponse)
+	read.AutomateProcessing = reconcile.KeepStrFold(prior.AutomateProcessing, read.AutomateProcessing)
+	read.BookingType = reconcile.KeepStrFold(prior.BookingType, read.BookingType)
 }

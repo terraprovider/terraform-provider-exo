@@ -224,4 +224,5 @@ func (r *migrationConfigResource) reconcileState(cfg, read *migrationConfigModel
 }
 
 func (r *migrationConfigResource) reconcileRead(prior, read *migrationConfigModel) {
+	read.Partition = reconcile.KeepStrFold(prior.Partition, read.Partition)
 }

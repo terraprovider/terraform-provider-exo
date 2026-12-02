@@ -554,6 +554,13 @@ func (r *outboundConnectorResource) reconcileState(cfg, read *outboundConnectorM
 
 func (r *outboundConnectorResource) reconcileRead(prior, read *outboundConnectorModel) {
 	read.Comment = reconcile.KeepStrFold(prior.Comment, read.Comment)
+	read.ConnectorSource = reconcile.KeepStrFold(prior.ConnectorSource, read.ConnectorSource)
+	read.ConnectorType = reconcile.KeepStrFold(prior.ConnectorType, read.ConnectorType)
+	read.LastValidationTimestamp = reconcile.KeepStrFold(prior.LastValidationTimestamp, read.LastValidationTimestamp)
 	read.LinkForModifiedConnector = reconcile.KeepStrFold(prior.LinkForModifiedConnector, read.LinkForModifiedConnector)
+	read.MtaStsMode = reconcile.KeepStrFold(prior.MtaStsMode, read.MtaStsMode)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.SmtpDaneMode = reconcile.KeepStrFold(prior.SmtpDaneMode, read.SmtpDaneMode)
+	read.TlsDomain = reconcile.KeepStrFold(prior.TlsDomain, read.TlsDomain)
+	read.TlsSettings = reconcile.KeepStrFold(prior.TlsSettings, read.TlsSettings)
 }

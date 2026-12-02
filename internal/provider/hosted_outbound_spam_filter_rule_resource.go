@@ -369,5 +369,6 @@ func (r *hostedOutboundSpamFilterRuleResource) reconcileState(cfg, read *hostedO
 
 func (r *hostedOutboundSpamFilterRuleResource) reconcileRead(prior, read *hostedOutboundSpamFilterRuleModel) {
 	read.Comments = reconcile.KeepStrFold(prior.Comments, read.Comments)
+	read.HostedOutboundSpamFilterPolicy = reconcile.KeepStrFold(prior.HostedOutboundSpamFilterPolicy, read.HostedOutboundSpamFilterPolicy)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

@@ -368,4 +368,5 @@ func (r *safeLinksRuleResource) reconcileState(cfg, read *safeLinksRuleModel) {
 func (r *safeLinksRuleResource) reconcileRead(prior, read *safeLinksRuleModel) {
 	read.Comments = reconcile.KeepStrFold(prior.Comments, read.Comments)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.SafeLinksPolicy = reconcile.KeepStrFold(prior.SafeLinksPolicy, read.SafeLinksPolicy)
 }

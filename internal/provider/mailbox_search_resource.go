@@ -278,5 +278,6 @@ func (r *mailboxSearchResource) reconcileState(cfg, read *mailboxSearchModel) {
 func (r *mailboxSearchResource) reconcileRead(prior, read *mailboxSearchModel) {
 	read.Description = reconcile.KeepStrFold(prior.Description, read.Description)
 	read.InPlaceHoldIdentity = reconcile.KeepStrFold(prior.InPlaceHoldIdentity, read.InPlaceHoldIdentity)
+	read.ItemHoldPeriod = reconcile.KeepStrFold(prior.ItemHoldPeriod, read.ItemHoldPeriod)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

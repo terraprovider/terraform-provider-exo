@@ -366,6 +366,7 @@ func (r *antiPhishRuleResource) reconcileState(cfg, read *antiPhishRuleModel) {
 }
 
 func (r *antiPhishRuleResource) reconcileRead(prior, read *antiPhishRuleModel) {
+	read.AntiPhishPolicy = reconcile.KeepStrFold(prior.AntiPhishPolicy, read.AntiPhishPolicy)
 	read.Comments = reconcile.KeepStrFold(prior.Comments, read.Comments)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

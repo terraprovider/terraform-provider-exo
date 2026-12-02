@@ -299,4 +299,8 @@ func (r *federatedOrganizationIdentifierResource) reconcileState(cfg, read *fede
 }
 
 func (r *federatedOrganizationIdentifierResource) reconcileRead(prior, read *federatedOrganizationIdentifierModel) {
+	read.AccountNamespace = reconcile.KeepStrFold(prior.AccountNamespace, read.AccountNamespace)
+	read.DefaultDomain = reconcile.KeepStrFold(prior.DefaultDomain, read.DefaultDomain)
+	read.DelegationFederationTrust = reconcile.KeepStrFold(prior.DelegationFederationTrust, read.DelegationFederationTrust)
+	read.OrganizationContact = reconcile.KeepStrFold(prior.OrganizationContact, read.OrganizationContact)
 }

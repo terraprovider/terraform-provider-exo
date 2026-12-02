@@ -243,4 +243,6 @@ func (r *mailboxIRMAccessResource) reconcileState(cfg, read *mailboxIRMAccessMod
 }
 
 func (r *mailboxIRMAccessResource) reconcileRead(prior, read *mailboxIRMAccessModel) {
+	read.AccessLevel = reconcile.KeepStrFold(prior.AccessLevel, read.AccessLevel)
+	read.User = reconcile.KeepStrFold(prior.User, read.User)
 }

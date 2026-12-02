@@ -245,4 +245,5 @@ func (r *managementScopeResource) reconcileState(cfg, read *managementScopeModel
 func (r *managementScopeResource) reconcileRead(prior, read *managementScopeModel) {
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 	read.RecipientRestrictionFilter = reconcile.KeepStrFold(prior.RecipientRestrictionFilter, read.RecipientRestrictionFilter)
+	read.RecipientRoot = reconcile.KeepStrFold(prior.RecipientRoot, read.RecipientRoot)
 }

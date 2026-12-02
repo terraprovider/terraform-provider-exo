@@ -1072,9 +1072,16 @@ func (r *distributionGroupResource) reconcileRead(prior, read *distributionGroup
 	read.CustomAttribute9 = reconcile.KeepStrFold(prior.CustomAttribute9, read.CustomAttribute9)
 	read.DisplayName = reconcile.KeepStrFold(prior.DisplayName, read.DisplayName)
 	read.MailTip = reconcile.KeepStrFold(prior.MailTip, read.MailTip)
+	read.MemberDepartRestriction = reconcile.KeepStrFold(prior.MemberDepartRestriction, read.MemberDepartRestriction)
+	read.MemberJoinRestriction = reconcile.KeepStrFold(prior.MemberJoinRestriction, read.MemberJoinRestriction)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 	read.Notes = reconcile.KeepStrFold(prior.Notes, read.Notes)
+	read.OrganizationalUnit = reconcile.KeepStrFold(prior.OrganizationalUnit, read.OrganizationalUnit)
+	read.PrimarySmtpAddress = reconcile.KeepStrFold(prior.PrimarySmtpAddress, read.PrimarySmtpAddress)
+	read.SendModerationNotifications = reconcile.KeepStrFold(prior.SendModerationNotifications, read.SendModerationNotifications)
 	read.SimpleDisplayName = reconcile.KeepStrFold(prior.SimpleDisplayName, read.SimpleDisplayName)
+	read.Type = reconcile.KeepStrFold(prior.Type, read.Type)
+	read.WindowsEmailAddress = reconcile.KeepStrFold(prior.WindowsEmailAddress, read.WindowsEmailAddress)
 }
 
 func readDistributionGroupMembers(ctx context.Context, svc *exo.Service, identity string, m *distributionGroupModel) {

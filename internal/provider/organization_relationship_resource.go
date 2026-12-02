@@ -543,6 +543,16 @@ func (r *organizationRelationshipResource) reconcileState(cfg, read *organizatio
 }
 
 func (r *organizationRelationshipResource) reconcileRead(prior, read *organizationRelationshipModel) {
+	read.FreeBusyAccessLevel = reconcile.KeepStrFold(prior.FreeBusyAccessLevel, read.FreeBusyAccessLevel)
+	read.FreeBusyAccessScope = reconcile.KeepStrFold(prior.FreeBusyAccessScope, read.FreeBusyAccessScope)
+	read.MailTipsAccessLevel = reconcile.KeepStrFold(prior.MailTipsAccessLevel, read.MailTipsAccessLevel)
+	read.MailTipsAccessScope = reconcile.KeepStrFold(prior.MailTipsAccessScope, read.MailTipsAccessScope)
+	read.MailboxMoveCapability = reconcile.KeepStrFold(prior.MailboxMoveCapability, read.MailboxMoveCapability)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 	read.OAuthApplicationId = reconcile.KeepStrFold(prior.OAuthApplicationId, read.OAuthApplicationId)
+	read.OrganizationContact = reconcile.KeepStrFold(prior.OrganizationContact, read.OrganizationContact)
+	read.TargetApplicationUri = reconcile.KeepStrFold(prior.TargetApplicationUri, read.TargetApplicationUri)
+	read.TargetAutodiscoverEpr = reconcile.KeepStrFold(prior.TargetAutodiscoverEpr, read.TargetAutodiscoverEpr)
+	read.TargetOwaURL = reconcile.KeepStrFold(prior.TargetOwaURL, read.TargetOwaURL)
+	read.TargetSharingEpr = reconcile.KeepStrFold(prior.TargetSharingEpr, read.TargetSharingEpr)
 }

@@ -226,4 +226,5 @@ func (r *m365DataAtRestEncryptionPolicyAssignmentResource) reconcileState(cfg, r
 }
 
 func (r *m365DataAtRestEncryptionPolicyAssignmentResource) reconcileRead(prior, read *m365DataAtRestEncryptionPolicyAssignmentModel) {
+	read.DataEncryptionPolicy = reconcile.KeepStrFold(prior.DataEncryptionPolicy, read.DataEncryptionPolicy)
 }

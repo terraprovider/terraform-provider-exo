@@ -1408,11 +1408,23 @@ func (r *mailboxMessageConfigurationResource) reconcileState(cfg, read *mailboxM
 }
 
 func (r *mailboxMessageConfigurationResource) reconcileRead(prior, read *mailboxMessageConfigurationModel) {
+	read.AfterMoveOrDeleteBehavior = reconcile.KeepStrFold(prior.AfterMoveOrDeleteBehavior, read.AfterMoveOrDeleteBehavior)
+	read.ConversationSortOrder = reconcile.KeepStrFold(prior.ConversationSortOrder, read.ConversationSortOrder)
 	read.DefaultFontColor = reconcile.KeepStrFold(prior.DefaultFontColor, read.DefaultFontColor)
+	read.DefaultFontFlags = reconcile.KeepStrFold(prior.DefaultFontFlags, read.DefaultFontFlags)
 	read.DefaultFontName = reconcile.KeepStrFold(prior.DefaultFontName, read.DefaultFontName)
+	read.DefaultFormat = reconcile.KeepStrFold(prior.DefaultFormat, read.DefaultFormat)
 	read.DefaultSignature = reconcile.KeepStrFold(prior.DefaultSignature, read.DefaultSignature)
 	read.DefaultSignatureOnReply = reconcile.KeepStrFold(prior.DefaultSignatureOnReply, read.DefaultSignatureOnReply)
 	read.DeleteSignatureName = reconcile.KeepStrFold(prior.DeleteSignatureName, read.DeleteSignatureName)
+	read.DisplayDensityMode = reconcile.KeepStrFold(prior.DisplayDensityMode, read.DisplayDensityMode)
+	read.EmailComposeMode = reconcile.KeepStrFold(prior.EmailComposeMode, read.EmailComposeMode)
+	read.GlobalReadingPanePosition = reconcile.KeepStrFold(prior.GlobalReadingPanePosition, read.GlobalReadingPanePosition)
+	read.NavigationPaneViewOption = reconcile.KeepStrFold(prior.NavigationPaneViewOption, read.NavigationPaneViewOption)
+	read.NewEnabledPonts = reconcile.KeepStrFold(prior.NewEnabledPonts, read.NewEnabledPonts)
+	read.NewItemNotification = reconcile.KeepStrFold(prior.NewItemNotification, read.NewItemNotification)
+	read.PreviewMarkAsReadBehavior = reconcile.KeepStrFold(prior.PreviewMarkAsReadBehavior, read.PreviewMarkAsReadBehavior)
+	read.ReadReceiptResponse = reconcile.KeepStrFold(prior.ReadReceiptResponse, read.ReadReceiptResponse)
 	read.SendAddressDefault = reconcile.KeepStrFold(prior.SendAddressDefault, read.SendAddressDefault)
 	read.SignatureHtml = reconcile.KeepStrFold(prior.SignatureHtml, read.SignatureHtml)
 	read.SignatureHtmlBody = reconcile.KeepStrFold(prior.SignatureHtmlBody, read.SignatureHtmlBody)

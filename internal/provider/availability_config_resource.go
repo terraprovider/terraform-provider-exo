@@ -250,4 +250,5 @@ func (r *availabilityConfigResource) reconcileState(cfg, read *availabilityConfi
 }
 
 func (r *availabilityConfigResource) reconcileRead(prior, read *availabilityConfigModel) {
+	read.OrgWideAccount = reconcile.KeepStrFold(prior.OrgWideAccount, read.OrgWideAccount)
 }

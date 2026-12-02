@@ -343,6 +343,11 @@ func (r *sweepRuleResource) reconcileState(cfg, read *sweepRuleModel) {
 }
 
 func (r *sweepRuleResource) reconcileRead(prior, read *sweepRuleModel) {
+	read.DestinationFolder = reconcile.KeepStrFold(prior.DestinationFolder, read.DestinationFolder)
+	read.Mailbox = reconcile.KeepStrFold(prior.Mailbox, read.Mailbox)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 	read.Provider = reconcile.KeepStrFold(prior.Provider, read.Provider)
+	read.Sender = reconcile.KeepStrFold(prior.Sender, read.Sender)
+	read.SourceFolder = reconcile.KeepStrFold(prior.SourceFolder, read.SourceFolder)
+	read.SystemCategory = reconcile.KeepStrFold(prior.SystemCategory, read.SystemCategory)
 }

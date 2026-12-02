@@ -249,4 +249,9 @@ func (r *elevatedAccessApprovalPolicyResource) reconcileState(cfg, read *elevate
 }
 
 func (r *elevatedAccessApprovalPolicyResource) reconcileRead(prior, read *elevatedAccessApprovalPolicyModel) {
+	read.ApprovalType = reconcile.KeepStrFold(prior.ApprovalType, read.ApprovalType)
+	read.ApproverGroup = reconcile.KeepStrFold(prior.ApproverGroup, read.ApproverGroup)
+	read.Role = reconcile.KeepStrFold(prior.Role, read.Role)
+	read.RoleGroup = reconcile.KeepStrFold(prior.RoleGroup, read.RoleGroup)
+	read.Task = reconcile.KeepStrFold(prior.Task, read.Task)
 }

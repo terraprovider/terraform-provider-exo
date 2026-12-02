@@ -613,6 +613,8 @@ func (r *clientAccessRuleResource) reconcileState(cfg, read *clientAccessRuleMod
 }
 
 func (r *clientAccessRuleResource) reconcileRead(prior, read *clientAccessRuleModel) {
+	read.Action = reconcile.KeepStrFold(prior.Action, read.Action)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.Scope = reconcile.KeepStrFold(prior.Scope, read.Scope)
 	read.UserRecipientFilter = reconcile.KeepStrFold(prior.UserRecipientFilter, read.UserRecipientFilter)
 }

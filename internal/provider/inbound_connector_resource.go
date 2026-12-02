@@ -619,5 +619,8 @@ func (r *inboundConnectorResource) reconcileState(cfg, read *inboundConnectorMod
 
 func (r *inboundConnectorResource) reconcileRead(prior, read *inboundConnectorModel) {
 	read.Comment = reconcile.KeepStrFold(prior.Comment, read.Comment)
+	read.ConnectorSource = reconcile.KeepStrFold(prior.ConnectorSource, read.ConnectorSource)
+	read.ConnectorType = reconcile.KeepStrFold(prior.ConnectorType, read.ConnectorType)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.TlsSenderCertificateName = reconcile.KeepStrFold(prior.TlsSenderCertificateName, read.TlsSenderCertificateName)
 }

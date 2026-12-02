@@ -230,5 +230,7 @@ func (r *activeSyncDeviceAccessRuleResource) reconcileState(cfg, read *activeSyn
 }
 
 func (r *activeSyncDeviceAccessRuleResource) reconcileRead(prior, read *activeSyncDeviceAccessRuleModel) {
+	read.AccessLevel = reconcile.KeepStrFold(prior.AccessLevel, read.AccessLevel)
+	read.Characteristic = reconcile.KeepStrFold(prior.Characteristic, read.Characteristic)
 	read.QueryString = reconcile.KeepStrFold(prior.QueryString, read.QueryString)
 }

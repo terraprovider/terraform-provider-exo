@@ -490,7 +490,13 @@ func (r *remoteDomainResource) reconcileState(cfg, read *remoteDomainModel) {
 }
 
 func (r *remoteDomainResource) reconcileRead(prior, read *remoteDomainModel) {
+	read.AllowedOOFType = reconcile.KeepStrFold(prior.AllowedOOFType, read.AllowedOOFType)
+	read.ByteEncoderTypeFor7BitCharsets = reconcile.KeepStrFold(prior.ByteEncoderTypeFor7BitCharsets, read.ByteEncoderTypeFor7BitCharsets)
 	read.CharacterSet = reconcile.KeepStrFold(prior.CharacterSet, read.CharacterSet)
+	read.ContentType = reconcile.KeepStrFold(prior.ContentType, read.ContentType)
+	read.DomainName = reconcile.KeepStrFold(prior.DomainName, read.DomainName)
+	read.LineWrapSize = reconcile.KeepStrFold(prior.LineWrapSize, read.LineWrapSize)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 	read.NonMimeCharacterSet = reconcile.KeepStrFold(prior.NonMimeCharacterSet, read.NonMimeCharacterSet)
+	read.PreferredInternetCodePageForShiftJis = reconcile.KeepStrFold(prior.PreferredInternetCodePageForShiftJis, read.PreferredInternetCodePageForShiftJis)
 }

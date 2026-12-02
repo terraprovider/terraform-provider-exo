@@ -228,4 +228,5 @@ func (r *rMSTemplateResource) reconcileState(cfg, read *rMSTemplateModel) {
 }
 
 func (r *rMSTemplateResource) reconcileRead(prior, read *rMSTemplateModel) {
+	read.Type = reconcile.KeepStrFold(prior.Type, read.Type)
 }

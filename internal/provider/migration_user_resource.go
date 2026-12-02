@@ -305,4 +305,7 @@ func (r *migrationUserResource) reconcileState(cfg, read *migrationUserModel) {
 }
 
 func (r *migrationUserResource) reconcileRead(prior, read *migrationUserModel) {
+	read.CompleteAfter = reconcile.KeepStrFold(prior.CompleteAfter, read.CompleteAfter)
+	read.Partition = reconcile.KeepStrFold(prior.Partition, read.Partition)
+	read.StartAfter = reconcile.KeepStrFold(prior.StartAfter, read.StartAfter)
 }

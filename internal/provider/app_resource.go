@@ -456,13 +456,21 @@ func (r *appResource) reconcileState(cfg, read *appModel) {
 }
 
 func (r *appResource) reconcileRead(prior, read *appModel) {
+	read.AddInOverrides = reconcile.KeepStrFold(prior.AddInOverrides, read.AddInOverrides)
+	read.AllowSetting = reconcile.KeepStrFold(prior.AllowSetting, read.AllowSetting)
 	read.AppState = reconcile.KeepStrFold(prior.AppState, read.AppState)
 	read.AppType = reconcile.KeepStrFold(prior.AppType, read.AppType)
+	read.DefaultStateForUser = reconcile.KeepStrFold(prior.DefaultStateForUser, read.DefaultStateForUser)
 	read.Etoken = reconcile.KeepStrFold(prior.Etoken, read.Etoken)
+	read.FileData = reconcile.KeepStrFold(prior.FileData, read.FileData)
+	read.FileStream = reconcile.KeepStrFold(prior.FileStream, read.FileStream)
+	read.Mailbox = reconcile.KeepStrFold(prior.Mailbox, read.Mailbox)
 	read.MarketplaceAssetID = reconcile.KeepStrFold(prior.MarketplaceAssetID, read.MarketplaceAssetID)
 	read.MarketplaceCorrelationID = reconcile.KeepStrFold(prior.MarketplaceCorrelationID, read.MarketplaceCorrelationID)
 	read.MarketplaceQueryMarket = reconcile.KeepStrFold(prior.MarketplaceQueryMarket, read.MarketplaceQueryMarket)
 	read.MarketplaceServicesUrl = reconcile.KeepStrFold(prior.MarketplaceServicesUrl, read.MarketplaceServicesUrl)
 	read.MarketplaceUserProfileType = reconcile.KeepStrFold(prior.MarketplaceUserProfileType, read.MarketplaceUserProfileType)
+	read.ProvidedTo = reconcile.KeepStrFold(prior.ProvidedTo, read.ProvidedTo)
+	read.Url = reconcile.KeepStrFold(prior.Url, read.Url)
 	read.Version = reconcile.KeepStrFold(prior.Version, read.Version)
 }

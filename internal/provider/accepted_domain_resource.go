@@ -382,5 +382,6 @@ func (r *acceptedDomainResource) reconcileState(cfg, read *acceptedDomainModel) 
 }
 
 func (r *acceptedDomainResource) reconcileRead(prior, read *acceptedDomainModel) {
+	read.DomainType = reconcile.KeepStrFold(prior.DomainType, read.DomainType)
 	read.MailFlowRegion = reconcile.KeepStrFold(prior.MailFlowRegion, read.MailFlowRegion)
 }

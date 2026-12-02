@@ -372,4 +372,6 @@ func (r *aTPProtectionPolicyRuleResource) reconcileState(cfg, read *aTPProtectio
 func (r *aTPProtectionPolicyRuleResource) reconcileRead(prior, read *aTPProtectionPolicyRuleModel) {
 	read.Comments = reconcile.KeepStrFold(prior.Comments, read.Comments)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.SafeAttachmentPolicy = reconcile.KeepStrFold(prior.SafeAttachmentPolicy, read.SafeAttachmentPolicy)
+	read.SafeLinksPolicy = reconcile.KeepStrFold(prior.SafeLinksPolicy, read.SafeLinksPolicy)
 }

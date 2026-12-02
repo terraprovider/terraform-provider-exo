@@ -296,6 +296,8 @@ func (r *partnerApplicationResource) reconcileState(cfg, read *partnerApplicatio
 }
 
 func (r *partnerApplicationResource) reconcileRead(prior, read *partnerApplicationModel) {
+	read.AccountType = reconcile.KeepStrFold(prior.AccountType, read.AccountType)
 	read.ApplicationIdentifier = reconcile.KeepStrFold(prior.ApplicationIdentifier, read.ApplicationIdentifier)
+	read.LinkedAccount = reconcile.KeepStrFold(prior.LinkedAccount, read.LinkedAccount)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

@@ -228,4 +228,5 @@ func (r *calendarSettingsResource) reconcileState(cfg, read *calendarSettingsMod
 }
 
 func (r *calendarSettingsResource) reconcileRead(prior, read *calendarSettingsModel) {
+	read.EnablePreserveDeclinedMeetings = reconcile.KeepStrFold(prior.EnablePreserveDeclinedMeetings, read.EnablePreserveDeclinedMeetings)
 }

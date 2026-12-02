@@ -271,6 +271,10 @@ func (r *dlpPolicyResource) reconcileState(cfg, read *dlpPolicyModel) {
 
 func (r *dlpPolicyResource) reconcileRead(prior, read *dlpPolicyModel) {
 	read.Description = reconcile.KeepStrFold(prior.Description, read.Description)
+	read.Mode = reconcile.KeepStrFold(prior.Mode, read.Mode)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.Parameters = reconcile.KeepStrFold(prior.Parameters, read.Parameters)
+	read.State = reconcile.KeepStrFold(prior.State, read.State)
 	read.Template = reconcile.KeepStrFold(prior.Template, read.Template)
+	read.TemplateData = reconcile.KeepStrFold(prior.TemplateData, read.TemplateData)
 }

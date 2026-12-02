@@ -295,4 +295,5 @@ func (r *publicFolderMailboxMigrationRequestResource) reconcileState(cfg, read *
 }
 
 func (r *publicFolderMailboxMigrationRequestResource) reconcileRead(prior, read *publicFolderMailboxMigrationRequestModel) {
+	read.SkippedItemApprovalTime = reconcile.KeepStrFold(prior.SkippedItemApprovalTime, read.SkippedItemApprovalTime)
 }

@@ -321,6 +321,7 @@ func (r *roleGroupResource) reconcileState(cfg, read *roleGroupModel) {
 }
 
 func (r *roleGroupResource) reconcileRead(prior, read *roleGroupModel) {
+	read.CustomRecipientWriteScope = reconcile.KeepStrFold(prior.CustomRecipientWriteScope, read.CustomRecipientWriteScope)
 	read.Description = reconcile.KeepStrFold(prior.Description, read.Description)
 	read.DisplayName = reconcile.KeepStrFold(prior.DisplayName, read.DisplayName)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)

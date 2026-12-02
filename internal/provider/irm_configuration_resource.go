@@ -601,4 +601,6 @@ func (r *iRMConfigurationResource) reconcileState(cfg, read *iRMConfigurationMod
 }
 
 func (r *iRMConfigurationResource) reconcileRead(prior, read *iRMConfigurationModel) {
+	read.RMSOnlineKeySharingLocation = reconcile.KeepStrFold(prior.RMSOnlineKeySharingLocation, read.RMSOnlineKeySharingLocation)
+	read.TransportDecryptionSetting = reconcile.KeepStrFold(prior.TransportDecryptionSetting, read.TransportDecryptionSetting)
 }

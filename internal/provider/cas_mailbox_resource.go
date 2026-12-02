@@ -1048,4 +1048,9 @@ func (r *cASMailboxResource) reconcileState(cfg, read *cASMailboxModel) {
 }
 
 func (r *cASMailboxResource) reconcileRead(prior, read *cASMailboxModel) {
+	read.ActiveSyncMailboxPolicy = reconcile.KeepStrFold(prior.ActiveSyncMailboxPolicy, read.ActiveSyncMailboxPolicy)
+	read.EwsApplicationAccessPolicy = reconcile.KeepStrFold(prior.EwsApplicationAccessPolicy, read.EwsApplicationAccessPolicy)
+	read.ImapMessagesRetrievalMimeFormat = reconcile.KeepStrFold(prior.ImapMessagesRetrievalMimeFormat, read.ImapMessagesRetrievalMimeFormat)
+	read.OwaMailboxPolicy = reconcile.KeepStrFold(prior.OwaMailboxPolicy, read.OwaMailboxPolicy)
+	read.PopMessagesRetrievalMimeFormat = reconcile.KeepStrFold(prior.PopMessagesRetrievalMimeFormat, read.PopMessagesRetrievalMimeFormat)
 }

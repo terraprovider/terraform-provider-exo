@@ -443,8 +443,12 @@ func (r *mailboxAutoReplyConfigurationResource) reconcileState(cfg, read *mailbo
 }
 
 func (r *mailboxAutoReplyConfigurationResource) reconcileRead(prior, read *mailboxAutoReplyConfigurationModel) {
+	read.AutoReplyState = reconcile.KeepStrFold(prior.AutoReplyState, read.AutoReplyState)
 	read.DeclineMeetingMessage = reconcile.KeepStrFold(prior.DeclineMeetingMessage, read.DeclineMeetingMessage)
+	read.EndTime = reconcile.KeepStrFold(prior.EndTime, read.EndTime)
+	read.ExternalAudience = reconcile.KeepStrFold(prior.ExternalAudience, read.ExternalAudience)
 	read.ExternalMessage = reconcile.KeepStrFold(prior.ExternalMessage, read.ExternalMessage)
 	read.InternalMessage = reconcile.KeepStrFold(prior.InternalMessage, read.InternalMessage)
 	read.OOFEventSubject = reconcile.KeepStrFold(prior.OOFEventSubject, read.OOFEventSubject)
+	read.StartTime = reconcile.KeepStrFold(prior.StartTime, read.StartTime)
 }

@@ -389,7 +389,19 @@ func (r *reportScheduleResource) reconcileState(cfg, read *reportScheduleModel) 
 }
 
 func (r *reportScheduleResource) reconcileRead(prior, read *reportScheduleModel) {
+	read.Direction = reconcile.KeepStrFold(prior.Direction, read.Direction)
+	read.DlpRuleId = reconcile.KeepStrFold(prior.DlpRuleId, read.DlpRuleId)
+	read.EncryptionTemplate = reconcile.KeepStrFold(prior.EncryptionTemplate, read.EncryptionTemplate)
+	read.EncryptionType = reconcile.KeepStrFold(prior.EncryptionType, read.EncryptionType)
+	read.ExpiryDate = reconcile.KeepStrFold(prior.ExpiryDate, read.ExpiryDate)
+	read.Locale = reconcile.KeepStrFold(prior.Locale, read.Locale)
+	read.NotificationEmail = reconcile.KeepStrFold(prior.NotificationEmail, read.NotificationEmail)
 	read.RecipientAddress = reconcile.KeepStrFold(prior.RecipientAddress, read.RecipientAddress)
+	read.ReportFrequency = reconcile.KeepStrFold(prior.ReportFrequency, read.ReportFrequency)
+	read.ReportType = reconcile.KeepStrFold(prior.ReportType, read.ReportType)
+	read.ScheduleID = reconcile.KeepStrFold(prior.ScheduleID, read.ScheduleID)
 	read.ScheduleName = reconcile.KeepStrFold(prior.ScheduleName, read.ScheduleName)
 	read.SenderAddress = reconcile.KeepStrFold(prior.SenderAddress, read.SenderAddress)
+	read.StartDate = reconcile.KeepStrFold(prior.StartDate, read.StartDate)
+	read.TransportRuleId = reconcile.KeepStrFold(prior.TransportRuleId, read.TransportRuleId)
 }

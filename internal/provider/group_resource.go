@@ -454,4 +454,5 @@ func (r *groupResource) reconcileRead(prior, read *groupModel) {
 	read.Notes = reconcile.KeepStrFold(prior.Notes, read.Notes)
 	read.PhoneticDisplayName = reconcile.KeepStrFold(prior.PhoneticDisplayName, read.PhoneticDisplayName)
 	read.SimpleDisplayName = reconcile.KeepStrFold(prior.SimpleDisplayName, read.SimpleDisplayName)
+	read.WindowsEmailAddress = reconcile.KeepStrFold(prior.WindowsEmailAddress, read.WindowsEmailAddress)
 }

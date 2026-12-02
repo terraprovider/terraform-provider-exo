@@ -415,6 +415,9 @@ func (r *hostedOutboundSpamFilterPolicyResource) reconcileState(cfg, read *hoste
 }
 
 func (r *hostedOutboundSpamFilterPolicyResource) reconcileRead(prior, read *hostedOutboundSpamFilterPolicyModel) {
+	read.ActionWhenThresholdReached = reconcile.KeepStrFold(prior.ActionWhenThresholdReached, read.ActionWhenThresholdReached)
 	read.AdminDisplayName = reconcile.KeepStrFold(prior.AdminDisplayName, read.AdminDisplayName)
+	read.AutoForwardingMode = reconcile.KeepStrFold(prior.AutoForwardingMode, read.AutoForwardingMode)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.RecommendedPolicyType = reconcile.KeepStrFold(prior.RecommendedPolicyType, read.RecommendedPolicyType)
 }

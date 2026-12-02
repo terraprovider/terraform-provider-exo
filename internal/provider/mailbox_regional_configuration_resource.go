@@ -360,5 +360,8 @@ func (r *mailboxRegionalConfigurationResource) reconcileState(cfg, read *mailbox
 
 func (r *mailboxRegionalConfigurationResource) reconcileRead(prior, read *mailboxRegionalConfigurationModel) {
 	read.DateFormat = reconcile.KeepStrFold(prior.DateFormat, read.DateFormat)
+	read.Language = reconcile.KeepStrFold(prior.Language, read.Language)
+	read.MailboxLocation = reconcile.KeepStrFold(prior.MailboxLocation, read.MailboxLocation)
 	read.TimeFormat = reconcile.KeepStrFold(prior.TimeFormat, read.TimeFormat)
+	read.TimeZone = reconcile.KeepStrFold(prior.TimeZone, read.TimeZone)
 }

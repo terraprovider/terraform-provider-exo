@@ -228,4 +228,5 @@ func (r *hVEAccountSettingsResource) reconcileState(cfg, read *hVEAccountSetting
 }
 
 func (r *hVEAccountSettingsResource) reconcileRead(prior, read *hVEAccountSettingsModel) {
+	read.ReplyTo = reconcile.KeepStrFold(prior.ReplyTo, read.ReplyTo)
 }

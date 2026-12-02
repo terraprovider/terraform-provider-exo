@@ -348,6 +348,8 @@ func (r *oMEConfigurationResource) reconcileRead(prior, read *oMEConfigurationMo
 	read.BackgroundColor = reconcile.KeepStrFold(prior.BackgroundColor, read.BackgroundColor)
 	read.DisclaimerText = reconcile.KeepStrFold(prior.DisclaimerText, read.DisclaimerText)
 	read.EmailText = reconcile.KeepStrFold(prior.EmailText, read.EmailText)
+	read.ExternalMailExpiryInDays = reconcile.KeepStrFold(prior.ExternalMailExpiryInDays, read.ExternalMailExpiryInDays)
+	read.Image = reconcile.KeepStrFold(prior.Image, read.Image)
 	read.IntroductionText = reconcile.KeepStrFold(prior.IntroductionText, read.IntroductionText)
 	read.PortalText = reconcile.KeepStrFold(prior.PortalText, read.PortalText)
 	read.PrivacyStatementUrl = reconcile.KeepStrFold(prior.PrivacyStatementUrl, read.PrivacyStatementUrl)

@@ -294,4 +294,7 @@ func (r *dkimSigningConfigResource) reconcileState(cfg, read *dkimSigningConfigM
 
 func (r *dkimSigningConfigResource) reconcileRead(prior, read *dkimSigningConfigModel) {
 	read.AdminDisplayName = reconcile.KeepStrFold(prior.AdminDisplayName, read.AdminDisplayName)
+	read.BodyCanonicalization = reconcile.KeepStrFold(prior.BodyCanonicalization, read.BodyCanonicalization)
+	read.DomainName = reconcile.KeepStrFold(prior.DomainName, read.DomainName)
+	read.HeaderCanonicalization = reconcile.KeepStrFold(prior.HeaderCanonicalization, read.HeaderCanonicalization)
 }

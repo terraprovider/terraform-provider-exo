@@ -312,7 +312,10 @@ func (r *onPremisesOrganizationResource) reconcileState(cfg, read *onPremisesOrg
 
 func (r *onPremisesOrganizationResource) reconcileRead(prior, read *onPremisesOrganizationModel) {
 	read.Comment = reconcile.KeepStrFold(prior.Comment, read.Comment)
+	read.InboundConnector = reconcile.KeepStrFold(prior.InboundConnector, read.InboundConnector)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 	read.OrganizationGuid = reconcile.KeepStrFold(prior.OrganizationGuid, read.OrganizationGuid)
 	read.OrganizationName = reconcile.KeepStrFold(prior.OrganizationName, read.OrganizationName)
+	read.OrganizationRelationship = reconcile.KeepStrFold(prior.OrganizationRelationship, read.OrganizationRelationship)
+	read.OutboundConnector = reconcile.KeepStrFold(prior.OutboundConnector, read.OutboundConnector)
 }

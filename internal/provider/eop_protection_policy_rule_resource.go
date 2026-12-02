@@ -377,6 +377,9 @@ func (r *eOPProtectionPolicyRuleResource) reconcileState(cfg, read *eOPProtectio
 }
 
 func (r *eOPProtectionPolicyRuleResource) reconcileRead(prior, read *eOPProtectionPolicyRuleModel) {
+	read.AntiPhishPolicy = reconcile.KeepStrFold(prior.AntiPhishPolicy, read.AntiPhishPolicy)
 	read.Comments = reconcile.KeepStrFold(prior.Comments, read.Comments)
+	read.HostedContentFilterPolicy = reconcile.KeepStrFold(prior.HostedContentFilterPolicy, read.HostedContentFilterPolicy)
+	read.MalwareFilterPolicy = reconcile.KeepStrFold(prior.MalwareFilterPolicy, read.MalwareFilterPolicy)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

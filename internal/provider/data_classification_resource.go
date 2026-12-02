@@ -292,6 +292,8 @@ func (r *dataClassificationResource) reconcileState(cfg, read *dataClassificatio
 }
 
 func (r *dataClassificationResource) reconcileRead(prior, read *dataClassificationModel) {
+	read.ClassificationRuleCollectionIdentity = reconcile.KeepStrFold(prior.ClassificationRuleCollectionIdentity, read.ClassificationRuleCollectionIdentity)
 	read.Description = reconcile.KeepStrFold(prior.Description, read.Description)
+	read.Locale = reconcile.KeepStrFold(prior.Locale, read.Locale)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

@@ -1901,10 +1901,21 @@ func (r *owaMailboxPolicyResource) reconcileState(cfg, read *owaMailboxPolicyMod
 }
 
 func (r *owaMailboxPolicyResource) reconcileRead(prior, read *owaMailboxPolicyModel) {
+	read.ActionForUnknownFileAndMIMETypes = reconcile.KeepStrFold(prior.ActionForUnknownFileAndMIMETypes, read.ActionForUnknownFileAndMIMETypes)
+	read.AllowOfflineOn = reconcile.KeepStrFold(prior.AllowOfflineOn, read.AllowOfflineOn)
 	read.BookingsMailboxDomain = reconcile.KeepStrFold(prior.BookingsMailboxDomain, read.BookingsMailboxDomain)
+	read.BulkImportEMLEnabled = reconcile.KeepStrFold(prior.BulkImportEMLEnabled, read.BulkImportEMLEnabled)
+	read.ConditionalAccessPolicy = reconcile.KeepStrFold(prior.ConditionalAccessPolicy, read.ConditionalAccessPolicy)
 	read.DefaultTheme = reconcile.KeepStrFold(prior.DefaultTheme, read.DefaultTheme)
 	read.ExternalSPMySiteHostURL = reconcile.KeepStrFold(prior.ExternalSPMySiteHostURL, read.ExternalSPMySiteHostURL)
+	read.InstantMessagingType = reconcile.KeepStrFold(prior.InstantMessagingType, read.InstantMessagingType)
 	read.InternalSPMySiteHostURL = reconcile.KeepStrFold(prior.InternalSPMySiteHostURL, read.InternalSPMySiteHostURL)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.OutboundCharset = reconcile.KeepStrFold(prior.OutboundCharset, read.OutboundCharset)
+	read.OutlookDataFile = reconcile.KeepStrFold(prior.OutlookDataFile, read.OutlookDataFile)
+	read.OutlookNewslettersAccessLevel = reconcile.KeepStrFold(prior.OutlookNewslettersAccessLevel, read.OutlookNewslettersAccessLevel)
+	read.OutlookNewslettersReactions = reconcile.KeepStrFold(prior.OutlookNewslettersReactions, read.OutlookNewslettersReactions)
+	read.OutlookNewslettersShowMore = reconcile.KeepStrFold(prior.OutlookNewslettersShowMore, read.OutlookNewslettersShowMore)
 	read.SetPhotoURL = reconcile.KeepStrFold(prior.SetPhotoURL, read.SetPhotoURL)
+	read.WebPartsFrameOptionsType = reconcile.KeepStrFold(prior.WebPartsFrameOptionsType, read.WebPartsFrameOptionsType)
 }

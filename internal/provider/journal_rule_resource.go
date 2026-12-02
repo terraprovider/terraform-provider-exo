@@ -272,5 +272,8 @@ func (r *journalRuleResource) reconcileState(cfg, read *journalRuleModel) {
 }
 
 func (r *journalRuleResource) reconcileRead(prior, read *journalRuleModel) {
+	read.JournalEmailAddress = reconcile.KeepStrFold(prior.JournalEmailAddress, read.JournalEmailAddress)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.Recipient = reconcile.KeepStrFold(prior.Recipient, read.Recipient)
+	read.Scope = reconcile.KeepStrFold(prior.Scope, read.Scope)
 }

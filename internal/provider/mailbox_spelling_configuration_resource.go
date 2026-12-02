@@ -300,4 +300,5 @@ func (r *mailboxSpellingConfigurationResource) reconcileState(cfg, read *mailbox
 }
 
 func (r *mailboxSpellingConfigurationResource) reconcileRead(prior, read *mailboxSpellingConfigurationModel) {
+	read.DictionaryLanguage = reconcile.KeepStrFold(prior.DictionaryLanguage, read.DictionaryLanguage)
 }

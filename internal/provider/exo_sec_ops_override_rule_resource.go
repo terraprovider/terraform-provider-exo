@@ -230,4 +230,5 @@ func (r *exoSecOpsOverrideRuleResource) reconcileState(cfg, read *exoSecOpsOverr
 func (r *exoSecOpsOverrideRuleResource) reconcileRead(prior, read *exoSecOpsOverrideRuleModel) {
 	read.Comment = reconcile.KeepStrFold(prior.Comment, read.Comment)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.Policy = reconcile.KeepStrFold(prior.Policy, read.Policy)
 }

@@ -352,5 +352,7 @@ func (r *outlookProtectionRuleResource) reconcileState(cfg, read *outlookProtect
 }
 
 func (r *outlookProtectionRuleResource) reconcileRead(prior, read *outlookProtectionRuleModel) {
+	read.ApplyRightsProtectionTemplate = reconcile.KeepStrFold(prior.ApplyRightsProtectionTemplate, read.ApplyRightsProtectionTemplate)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.SentToScope = reconcile.KeepStrFold(prior.SentToScope, read.SentToScope)
 }

@@ -782,4 +782,5 @@ func (r *smimeConfigResource) reconcileRead(prior, read *smimeConfigModel) {
 	read.OWAEncryptionAlgorithms = reconcile.KeepStrFold(prior.OWAEncryptionAlgorithms, read.OWAEncryptionAlgorithms)
 	read.OWASenderCertificateAttributesToDisplay = reconcile.KeepStrFold(prior.OWASenderCertificateAttributesToDisplay, read.OWASenderCertificateAttributesToDisplay)
 	read.OWASigningAlgorithms = reconcile.KeepStrFold(prior.OWASigningAlgorithms, read.OWASigningAlgorithms)
+	read.SMIMECertificateIssuingCA = reconcile.KeepStrFold(prior.SMIMECertificateIssuingCA, read.SMIMECertificateIssuingCA)
 }

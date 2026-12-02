@@ -369,5 +369,6 @@ func (r *hostedContentFilterRuleResource) reconcileState(cfg, read *hostedConten
 
 func (r *hostedContentFilterRuleResource) reconcileRead(prior, read *hostedContentFilterRuleModel) {
 	read.Comments = reconcile.KeepStrFold(prior.Comments, read.Comments)
+	read.HostedContentFilterPolicy = reconcile.KeepStrFold(prior.HostedContentFilterPolicy, read.HostedContentFilterPolicy)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 }

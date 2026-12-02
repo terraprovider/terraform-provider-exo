@@ -597,7 +597,12 @@ func (r *quarantinePolicyResource) reconcileState(cfg, read *quarantinePolicyMod
 
 func (r *quarantinePolicyResource) reconcileRead(prior, read *quarantinePolicyModel) {
 	read.AdminDisplayName = reconcile.KeepStrFold(prior.AdminDisplayName, read.AdminDisplayName)
+	read.AdminNotificationLanguage = reconcile.KeepStrFold(prior.AdminNotificationLanguage, read.AdminNotificationLanguage)
 	read.CustomDisclaimer = reconcile.KeepStrFold(prior.CustomDisclaimer, read.CustomDisclaimer)
+	read.EndUserQuarantinePermissions = reconcile.KeepStrFold(prior.EndUserQuarantinePermissions, read.EndUserQuarantinePermissions)
 	read.EndUserSpamNotificationCustomFromAddress = reconcile.KeepStrFold(prior.EndUserSpamNotificationCustomFromAddress, read.EndUserSpamNotificationCustomFromAddress)
+	read.EndUserSpamNotificationFrequency = reconcile.KeepStrFold(prior.EndUserSpamNotificationFrequency, read.EndUserSpamNotificationFrequency)
+	read.EndUserSpamNotificationLanguage = reconcile.KeepStrFold(prior.EndUserSpamNotificationLanguage, read.EndUserSpamNotificationLanguage)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.QuarantinePolicyType = reconcile.KeepStrFold(prior.QuarantinePolicyType, read.QuarantinePolicyType)
 }

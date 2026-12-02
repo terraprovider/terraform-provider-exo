@@ -270,6 +270,8 @@ func (r *accessToCustomerDataRequestResource) reconcileState(cfg, read *accessTo
 }
 
 func (r *accessToCustomerDataRequestResource) reconcileRead(prior, read *accessToCustomerDataRequestModel) {
+	read.ApprovalDecision = reconcile.KeepStrFold(prior.ApprovalDecision, read.ApprovalDecision)
 	read.Comment = reconcile.KeepStrFold(prior.Comment, read.Comment)
 	read.RequestId = reconcile.KeepStrFold(prior.RequestId, read.RequestId)
+	read.ServiceName = reconcile.KeepStrFold(prior.ServiceName, read.ServiceName)
 }

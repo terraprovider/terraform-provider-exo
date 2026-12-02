@@ -368,4 +368,5 @@ func (r *safeAttachmentRuleResource) reconcileState(cfg, read *safeAttachmentRul
 func (r *safeAttachmentRuleResource) reconcileRead(prior, read *safeAttachmentRuleModel) {
 	read.Comments = reconcile.KeepStrFold(prior.Comments, read.Comments)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.SafeAttachmentPolicy = reconcile.KeepStrFold(prior.SafeAttachmentPolicy, read.SafeAttachmentPolicy)
 }

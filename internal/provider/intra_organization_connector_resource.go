@@ -292,5 +292,7 @@ func (r *intraOrganizationConnectorResource) reconcileState(cfg, read *intraOrga
 }
 
 func (r *intraOrganizationConnectorResource) reconcileRead(prior, read *intraOrganizationConnectorModel) {
+	read.DiscoveryEndpoint = reconcile.KeepStrFold(prior.DiscoveryEndpoint, read.DiscoveryEndpoint)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
+	read.TargetSharingEpr = reconcile.KeepStrFold(prior.TargetSharingEpr, read.TargetSharingEpr)
 }

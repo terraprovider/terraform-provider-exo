@@ -210,4 +210,5 @@ func (r *classificationRuleCollectionResource) reconcileState(cfg, read *classif
 }
 
 func (r *classificationRuleCollectionResource) reconcileRead(prior, read *classificationRuleCollectionModel) {
+	read.FileData = reconcile.KeepStrFold(prior.FileData, read.FileData)
 }

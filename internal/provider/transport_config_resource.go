@@ -798,4 +798,14 @@ func (r *transportConfigResource) reconcileState(cfg, read *transportConfigModel
 }
 
 func (r *transportConfigResource) reconcileRead(prior, read *transportConfigModel) {
+	read.DSNConversionMode = reconcile.KeepStrFold(prior.DSNConversionMode, read.DSNConversionMode)
+	read.ExternalDsnDefaultLanguage = reconcile.KeepStrFold(prior.ExternalDsnDefaultLanguage, read.ExternalDsnDefaultLanguage)
+	read.ExternalDsnReportingAuthority = reconcile.KeepStrFold(prior.ExternalDsnReportingAuthority, read.ExternalDsnReportingAuthority)
+	read.ExternalPostmasterAddress = reconcile.KeepStrFold(prior.ExternalPostmasterAddress, read.ExternalPostmasterAddress)
+	read.HeaderPromotionModeSetting = reconcile.KeepStrFold(prior.HeaderPromotionModeSetting, read.HeaderPromotionModeSetting)
+	read.InternalDsnDefaultLanguage = reconcile.KeepStrFold(prior.InternalDsnDefaultLanguage, read.InternalDsnDefaultLanguage)
+	read.InternalDsnReportingAuthority = reconcile.KeepStrFold(prior.InternalDsnReportingAuthority, read.InternalDsnReportingAuthority)
+	read.JournalingReportNdrTo = reconcile.KeepStrFold(prior.JournalingReportNdrTo, read.JournalingReportNdrTo)
+	read.MaxRecipientEnvelopeLimit = reconcile.KeepStrFold(prior.MaxRecipientEnvelopeLimit, read.MaxRecipientEnvelopeLimit)
+	read.MessageExpiration = reconcile.KeepStrFold(prior.MessageExpiration, read.MessageExpiration)
 }

@@ -287,4 +287,6 @@ func (r *mailboxFolderPermissionResource) reconcileState(cfg, read *mailboxFolde
 }
 
 func (r *mailboxFolderPermissionResource) reconcileRead(prior, read *mailboxFolderPermissionModel) {
+	read.SharingPermissionFlags = reconcile.KeepStrFold(prior.SharingPermissionFlags, read.SharingPermissionFlags)
+	read.User = reconcile.KeepStrFold(prior.User, read.User)
 }
