@@ -37,6 +37,9 @@ func TestAccMailbox_shared(t *testing.T) {
 					"password", "room_mailbox_password", "active_sync_mailbox_policy", "address_book_policy",
 					"data_encryption_policy", "default_public_folder_mailbox", "forwarding_address",
 					"forwarding_smtp_address", "windows_email_address",
+					// Exchange sets this a few seconds after the create, so an
+					// import can see it before the create's read-back does (#51).
+					"sts_refresh_tokens_valid_from",
 				},
 			},
 			{
