@@ -133,3 +133,72 @@ func TestWriteOnly(t *testing.T) {
 		}
 	}
 }
+
+// bypass is the switch Exchange has on the cmdlets that change a group.
+var bypass = spec.Param{Name: "BypassSecurityGroupManagerCheck", IsSwitch: true}
+
+func TestAdminSwitches(t *testing.T) {
+	// Conditional: sent only after the error the helper recognises.
+	want := []genframework.Switch{{Field: "BypassSecurityGroupManagerCheck", Pointer: true, OnError: "isGroupManagerRequired"}}
+	set := spec.Cmdlet{Cmdlet: "Set-DistributionGroup", Parameters: []spec.Param{
+		{Name: "Identity", Type: "System.Object"}, {Name: "Notes", Type: "System.String"}, bypass,
+	}}
+	if got := adminSwitches(set); !reflect.DeepEqual(got, want) {
+		t.Errorf("adminSwitches(Set-DistributionGroup) = %v, want %v", got, want)
+	}
+	// The op of a write carries them.
+	if got := op(set, "Identity").Switches; !reflect.DeepEqual(got, want) {
+		t.Errorf("op(Set-DistributionGroup).Switches = %v, want %v", got, want)
+	}
+	// A read carries none, also when the Get cmdlet has the parameter: the
+	// engine rejects switches on a read.
+	get := spec.Cmdlet{Cmdlet: "Get-DistributionGroup", Parameters: []spec.Param{{Name: "Identity", Type: "System.Object"}, bypass}}
+	if got := readOp(get, "Identity"); got.Switches != nil || got.Method != "GetDistributionGroup" || got.Params != "GetDistributionGroupParams" || got.IdentityField != "Identity" {
+		t.Errorf("readOp(Get-DistributionGroup) = %+v, want the binding without switches", got)
+	}
+	if got := adminSwitches(newMailbox); got != nil {
+		t.Errorf("adminSwitches(New-Mailbox) = %v, want none", got)
+	}
+	// The switch stays out of the schema: it is no setting of the object.
+	if !skipParam(bypass.Name) {
+		t.Errorf("%s would become a resource attribute", bypass.Name)
+	}
+}
+
+func TestMemberCollectionCreateField(t *testing.T) {
+	identity := spec.Param{Name: "Identity", Type: "System.Object"}
+	memberCmdlets := func(noun string) map[string]spec.Cmdlet {
+		return map[string]spec.Cmdlet{
+			"Get": {Cmdlet: "Get-" + noun + "Member", Parameters: []spec.Param{identity}},
+			"Update": {Cmdlet: "Update-" + noun + "Member", Parameters: []spec.Param{
+				identity, {Name: "Members", Type: "System.Object", DeclaredType: "MultiValuedProperty"}, bypass,
+			}},
+		}
+	}
+	byNoun := map[string]map[string]spec.Cmdlet{
+		// New takes the members: they go in with the create.
+		"DistributionGroup": {"New": {Cmdlet: "New-DistributionGroup", Parameters: []spec.Param{
+			{Name: "Name", Type: "System.String"}, {Name: "Members", Type: "System.Object", DeclaredType: "MultiValuedProperty"},
+		}}},
+		"DistributionGroupMember": memberCmdlets("DistributionGroup"),
+		// New takes no members: they are set after the create, as before.
+		"Example":       {"New": {Cmdlet: "New-Example", Parameters: []spec.Param{{Name: "Name", Type: "System.String"}}}},
+		"ExampleMember": memberCmdlets("Example"),
+	}
+	wantSwitches := []genframework.Switch{{Field: "BypassSecurityGroupManagerCheck", Pointer: true, OnError: "isGroupManagerRequired"}}
+
+	dg := memberCollection("DistributionGroup", byNoun)
+	if dg == nil || dg.CreateField != "Members" {
+		t.Fatalf("DistributionGroup members = %+v, want CreateField Members", dg)
+	}
+	if !reflect.DeepEqual(dg.UpdateSwitches, wantSwitches) {
+		t.Errorf("DistributionGroup UpdateSwitches = %v, want %v", dg.UpdateSwitches, wantSwitches)
+	}
+	ex := memberCollection("Example", byNoun)
+	if ex == nil || ex.CreateField != "" {
+		t.Fatalf("Example members = %+v, want no CreateField", ex)
+	}
+	if !reflect.DeepEqual(ex.UpdateSwitches, wantSwitches) {
+		t.Errorf("Example UpdateSwitches = %v, want %v", ex.UpdateSwitches, wantSwitches)
+	}
+}

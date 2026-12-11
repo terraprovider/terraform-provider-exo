@@ -197,6 +197,24 @@ func isNotFound(err error) bool {
 	return false
 }
 
+// isGroupManagerRequired reports whether Exchange refused a call because the
+// caller is no manager of the group (ManagedBy). The generated code answers it
+// by repeating the call with -BypassSecurityGroupManagerCheck (see
+// adminSwitchParams in cmd/gen-tf). The exception type the Admin API reports
+// decides; an error without one is matched by its text.
+func isGroupManagerRequired(err error) bool {
+	if err == nil {
+		return false
+	}
+	var ae *adminapi.APIError
+	if errors.As(err, &ae) && ae.Type != "" {
+		return strings.HasSuffix(ae.Type, "OperationRequiresGroupManagerException")
+	}
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "operationrequiresgroupmanagerexception") ||
+		strings.Contains(msg, "can only be performed by a manager of the group")
+}
+
 // getInt returns the value under key as the int64 an int-typed attribute
 // stores. The Admin API decodes numbers as float64 (or json.Number) and
 // occasionally renders them as strings; anything else reads as 0.

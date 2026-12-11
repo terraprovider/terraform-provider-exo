@@ -1,9 +1,45 @@
 package provider
 
 import (
+	"errors"
+	"fmt"
 	"reflect"
 	"testing"
+
+	"github.com/terraprovider/go-exoscc/adminapi"
 )
+
+// groupManagerErrorText is the error of an app-only Set-DistributionGroup
+// without -BypassSecurityGroupManagerCheck, verbatim from a provider run.
+const groupManagerErrorText = "adminapi: You don't have sufficient permissions. This operation can only be performed by a manager of the group. (Microsoft.Exchange.Configuration.Tasks.OperationRequiresGroupManagerException, http 400)"
+
+func TestIsGroupManagerRequired(t *testing.T) {
+	const message = "You don't have sufficient permissions. This operation can only be performed by a manager of the group."
+	typed := &adminapi.APIError{Status: 400, Code: "BadRequest", Type: "Microsoft.Exchange.Configuration.Tasks.OperationRequiresGroupManagerException", Message: message}
+	if typed.Error() != groupManagerErrorText {
+		t.Fatalf("the test error reads %q, want the verbatim %q", typed.Error(), groupManagerErrorText)
+	}
+	cases := []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{"the manager error", typed, true},
+		{"wrapped", fmt.Errorf("Set-DistributionGroup: %w", typed), true},
+		{"without an exception type, by its message", &adminapi.APIError{Status: 400, Code: "BadRequest", Message: message}, true},
+		{"as plain text", errors.New(groupManagerErrorText), true},
+		// The exception type decides when there is one.
+		{"another exception with a similar message", &adminapi.APIError{Status: 400, Type: "Microsoft.Exchange.Configuration.Tasks.TaskException", Message: message}, false},
+		{"not found", &adminapi.APIError{Status: 404, Code: "NotFound", Type: "Microsoft.Exchange.Configuration.Tasks.ManagementObjectNotFoundException", Message: "The operation couldn't be performed because object 'x' couldn't be found."}, false},
+		{"insufficient permissions for the cmdlet", &adminapi.APIError{Status: 403, Code: "Forbidden", Message: "You don't have sufficient permissions."}, false},
+		{"no error", nil, false},
+	}
+	for _, c := range cases {
+		if got := isGroupManagerRequired(c.err); got != c.want {
+			t.Errorf("%s: isGroupManagerRequired = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
 
 func TestGetStringCoercesAdminAPIValues(t *testing.T) {
 	obj := map[string]any{
