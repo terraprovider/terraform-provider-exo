@@ -161,8 +161,8 @@ github.com/terraprovider/go-exoscc v0.4.0 h1:6n4UvVFtPLl7x3WQaYH/y9ObcZ/Okac38w7
 github.com/terraprovider/go-exoscc v0.4.0/go.mod h1:UR0Um721hldR5LcytkJMNovtGKcZ/OIeiSh0J7yowg4=
 github.com/terraprovider/go-msadmin v0.3.2 h1:cwUVgcbCeC4mn6z3Hia0Z0gLrDuIT+w8b+6zozOEB8w=
 github.com/terraprovider/go-msadmin v0.3.2/go.mod h1:CkXa21tk46qthvZ+BB1p3PALlqH7ICCschVSXxS8ZAE=
-github.com/terraprovider/tf-msadmin v0.14.2-0.20261211203334-ec1632a18f2a h1:xqSsCJp87jHDDsLmsDHJMiy/qrItgxdM3aqVwuyV44k=
-github.com/terraprovider/tf-msadmin v0.14.2-0.20261211203334-ec1632a18f2a/go.mod h1:CCwRtCGSUTQeFL6X4SJ97uwF1GiWoi24OOszfQhv3wE=
+github.com/terraprovider/tf-msadmin v0.14.2-0.20261211204200-53f5585c6c53 h1:CmGOaG0tmNUcAYIUZejgcOdh8t2ET8eVFRAFGOu8D58=
+github.com/terraprovider/tf-msadmin v0.14.2-0.20261211204200-53f5585c6c53/go.mod h1:CCwRtCGSUTQeFL6X4SJ97uwF1GiWoi24OOszfQhv3wE=
 github.com/vmihailenco/msgpack v3.3.3+incompatible/go.mod h1:fy3FlTQTDXWkZ7Bh6AcGMlsjHatGryHQYUTf1ShIgkk=
 github.com/vmihailenco/msgpack v4.0.4+incompatible h1:dSLoQfGFAo3F6OoNhwUmLwVgaUXK79GlxNBwueZn0xI=
 github.com/vmihailenco/msgpack v4.0.4+incompatible/go.mod h1:fy3FlTQTDXWkZ7Bh6AcGMlsjHatGryHQYUTf1ShIgkk=

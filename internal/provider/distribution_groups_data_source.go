@@ -127,7 +127,7 @@ func (d *distributionGroupListDataSource) Read(ctx context.Context, req datasour
 		e.Identity = types.StringValue(firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name")))
 		e.CopyOwnerToMember = types.BoolNull()
 		e.Notes = types.StringNull()
-		e.Members = stringSetValue(ctx, nil)
+		e.Members = types.SetNull(types.StringType)
 		data.Items = append(data.Items, e)
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
