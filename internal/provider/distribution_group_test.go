@@ -38,6 +38,9 @@ func fakeDistributionGroup() func(string, map[string]any) []map[string]any {
 			if params["Type"] == "Security" {
 				obj["RecipientTypeDetails"] = "MailUniversalSecurityGroup"
 			}
+			if params["RoomList"] == true {
+				obj["RecipientTypeDetails"] = "RoomList"
+			}
 		case "Set-DistributionGroup":
 			for _, key := range []string{"DisplayName", "HiddenFromAddressListsEnabled"} {
 				if v, ok := params[key]; ok {
@@ -270,5 +273,30 @@ func TestDistributionGroupReadKeepsTypeAndCopyOwner(t *testing.T) {
 		if m.Notes.ValueString() != "a note" || m.OrganizationalUnit.ValueString() != "contoso.onmicrosoft.com" {
 			t.Errorf("%s: notes=%v organizational_unit=%v after refresh, want the configured values", typ, m.Notes, m.OrganizationalUnit)
 		}
+	}
+}
+
+// room_list is read from RecipientTypeDetails = RoomList: Get-DistributionGroup
+// has no RoomList property, so it read back false on every plan.
+func TestDistributionGroupReadsRoomList(t *testing.T) {
+	t.Parallel()
+	c, _ := newFakeClient(t, fakeDistributionGroup())
+	r := &distributionGroupResource{client: c}
+	created := runCreate(t, r, map[string]attr.Value{
+		"name":      types.StringValue("example-rooms"),
+		"type":      types.StringValue("Distribution"),
+		"room_list": types.BoolValue(true),
+	})
+	if created.Diagnostics.HasError() {
+		t.Fatal(created.Diagnostics)
+	}
+	var prior distributionGroupModel
+	if d := created.State.Get(context.Background(), &prior); d.HasError() {
+		t.Fatal(d)
+	}
+	prior.RoomList = types.BoolValue(false) // only a real read gives true
+	m := runRead(t, r, prior)
+	if !m.RoomList.ValueBool() || m.Type.ValueString() != "Distribution" {
+		t.Errorf("after refresh room_list=%v type=%v, want true and Distribution", m.RoomList, m.Type)
 	}
 }

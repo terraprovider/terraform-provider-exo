@@ -826,25 +826,30 @@ var writeOnlyParams = map[string]map[string]bool{
 	"DistributionGroup": {"CopyOwnerToMember": true, "Notes": true, "OrganizationalUnit": true},
 }
 
-// stateMapRead reads a string attribute from another property through a value
-// map (genframework StateField/StateMap).
-type stateMapRead struct {
+// stateRead reads an attribute from another property (genframework StateField):
+// a string through the value map values (StateMap), a bool as true when the
+// property equals value (StateValue).
+type stateRead struct {
 	field  string
 	values map[string]string
+	value  string
 }
 
 // stateMaps lists, per noun, parameters Get-<Noun> does not return under their
-// own name but encodes in another property. Unmapped values read as "".
-var stateMaps = map[string]map[string]stateMapRead{
+// own name but encodes in another property. Unmapped string values read as "".
+var stateMaps = map[string]map[string]stateRead{
 	// Get-DistributionGroup returns no Type: the kind of group is in
 	// RecipientTypeDetails. Reading Type gave null, and as -Type is New-only,
 	// every plan replaced the group (#58). A room list is a distribution group.
 	"DistributionGroup": {
-		"Type": {"RecipientTypeDetails", map[string]string{
+		"Type": {field: "RecipientTypeDetails", values: map[string]string{
 			"MailUniversalSecurityGroup":     "Security",
 			"MailUniversalDistributionGroup": "Distribution",
 			"RoomList":                       "Distribution",
 		}},
+		// Get-DistributionGroup has no RoomList either: it read back false, and
+		// every plan showed an in-place update to true that never converged.
+		"RoomList": {field: "RecipientTypeDetails", value: "RoomList"},
 	},
 }
 
@@ -858,7 +863,7 @@ func readOverride(noun, name string, a *genframework.Attribute) {
 		a.WriteOnly = true
 	}
 	if m, ok := stateMaps[noun][name]; ok {
-		a.StateField, a.StateMap = m.field, m.values
+		a.StateField, a.StateMap, a.StateValue = m.field, m.values, m.value
 	}
 }
 

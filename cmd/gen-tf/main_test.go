@@ -313,6 +313,11 @@ func TestReadOverrideDistributionGroup(t *testing.T) {
 			t.Errorf("Type from %s = %q, want %q", details, got, want)
 		}
 	}
+	var roomList genframework.Attribute
+	readOverride("DistributionGroup", "RoomList", &roomList)
+	if roomList.StateField != "RecipientTypeDetails" || roomList.StateValue != "RoomList" {
+		t.Errorf("RoomList: StateField=%q StateValue=%q, want true for RecipientTypeDetails RoomList", roomList.StateField, roomList.StateValue)
+	}
 	// New-only, never returned as configured: each forced replacement.
 	for _, name := range []string{"CopyOwnerToMember", "Notes", "OrganizationalUnit"} {
 		var a genframework.Attribute

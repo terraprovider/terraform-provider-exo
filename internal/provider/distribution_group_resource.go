@@ -1169,7 +1169,7 @@ func (r *distributionGroupResource) Update(ctx context.Context, req resource.Upd
 	if !cfg.RoomList.IsUnknown() && !cfg.RoomList.IsNull() && !cfg.RoomList.Equal(state.RoomList) {
 		prev, want := reflected, cfg.RoomList.ValueBool()
 		reflected = func(obj map[string]any) bool {
-			return prev(obj) && (obj["RoomList"] == nil || getBool(obj, "RoomList") == want)
+			return prev(obj) && ((obj["RecipientTypeDetails"] == nil && obj["RoomList"] == nil) || stateBoolIs(obj, "RecipientTypeDetails", "RoomList", "RoomList") == want)
 		}
 	}
 	if !cfg.SendOofMessageToOriginatorEnabled.IsUnknown() && !cfg.SendOofMessageToOriginatorEnabled.IsNull() && !cfg.SendOofMessageToOriginatorEnabled.Equal(state.SendOofMessageToOriginatorEnabled) {
@@ -1332,7 +1332,7 @@ func readDistributionGroup(ctx context.Context, obj map[string]any, m *distribut
 	m.ReportToOriginatorEnabled = types.BoolValue(getBool(obj, "ReportToOriginatorEnabled"))
 	m.RequireSenderAuthenticationEnabled = types.BoolValue(getBool(obj, "RequireSenderAuthenticationEnabled"))
 	m.ResetMigrationToUnifiedGroup = types.BoolValue(getBool(obj, "ResetMigrationToUnifiedGroup"))
-	m.RoomList = types.BoolValue(getBool(obj, "RoomList"))
+	m.RoomList = types.BoolValue(stateBoolIs(obj, "RecipientTypeDetails", "RoomList", "RoomList"))
 	m.SendModerationNotifications = types.StringValue(getObjectJSON(obj, "SendModerationNotifications"))
 	m.SendOofMessageToOriginatorEnabled = types.BoolValue(getBool(obj, "SendOofMessageToOriginatorEnabled"))
 	m.SimpleDisplayName = types.StringValue(getString(obj, "SimpleDisplayName"))
