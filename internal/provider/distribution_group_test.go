@@ -258,6 +258,8 @@ func TestDistributionGroupReadKeepsTypeAndCopyOwner(t *testing.T) {
 		if d := created.State.Get(context.Background(), &prior); d.HasError() {
 			t.Fatal(d)
 		}
+		// type is read, not kept: seed the other value, the fake returns typ.
+		prior.Type = types.StringValue(map[string]string{"Security": "Distribution", "Distribution": "Security"}[typ])
 		m := runRead(t, r, prior)
 		if m.Type.ValueString() != typ {
 			t.Errorf("%s: type after refresh = %v, want %q", typ, m.Type, typ)
