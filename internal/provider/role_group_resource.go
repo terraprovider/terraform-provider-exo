@@ -133,6 +133,9 @@ func (r *roleGroupResource) Create(ctx context.Context, req resource.CreateReque
 			return
 		}
 		readRoleGroup(ctx, obj, &plan)
+		if plan.Members.IsUnknown() {
+			plan.Members = stringSetValue(ctx, nil)
+		}
 	}
 	if mem := toStringSlice(ctx, cfg.Members, &resp.Diagnostics); len(mem) > 0 {
 		if merr := resourcex.RetryWrite(ctx, consistency.Config{}, func(ctx context.Context) error {
@@ -228,8 +231,11 @@ func (r *roleGroupResource) Update(ctx context.Context, req resource.UpdateReque
 	if !cfg.ID.IsUnknown() && !cfg.ID.IsNull() {
 		plan.ID = cfg.ID
 	}
-	if !plan.Members.Equal(state.Members) {
-		mem := toStringSlice(ctx, plan.Members, &resp.Diagnostics)
+	if !cfg.Members.IsUnknown() && !cfg.Members.Equal(state.Members) {
+		mem := toStringSlice(ctx, cfg.Members, &resp.Diagnostics)
+		if resp.Diagnostics.HasError() {
+			return
+		}
 		if merr := resourcex.RetryWrite(ctx, consistency.Config{}, func(ctx context.Context) error {
 			_, e := r.client.EXO.UpdateRoleGroupMember(ctx, exo.UpdateRoleGroupMemberParams{Identity: id, Members: mem})
 			return e

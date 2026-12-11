@@ -302,6 +302,9 @@ func (r *distributionGroupResource) Create(ctx context.Context, req resource.Cre
 			return
 		}
 		readDistributionGroup(ctx, obj, &plan)
+		if plan.Members.IsUnknown() {
+			plan.Members = stringSetValue(ctx, nil)
+		}
 	}
 	if mem := toStringSlice(ctx, cfg.Members, &resp.Diagnostics); len(mem) > 0 {
 		if merr := resourcex.RetryWrite(ctx, consistency.Config{}, func(ctx context.Context) error {
@@ -853,8 +856,11 @@ func (r *distributionGroupResource) Update(ctx context.Context, req resource.Upd
 	if !cfg.ID.IsUnknown() && !cfg.ID.IsNull() {
 		plan.ID = cfg.ID
 	}
-	if !plan.Members.Equal(state.Members) {
-		mem := toStringSlice(ctx, plan.Members, &resp.Diagnostics)
+	if !cfg.Members.IsUnknown() && !cfg.Members.Equal(state.Members) {
+		mem := toStringSlice(ctx, cfg.Members, &resp.Diagnostics)
+		if resp.Diagnostics.HasError() {
+			return
+		}
 		if merr := resourcex.RetryWrite(ctx, consistency.Config{}, func(ctx context.Context) error {
 			_, e := r.client.EXO.UpdateDistributionGroupMember(ctx, exo.UpdateDistributionGroupMemberParams{Identity: id, Members: mem})
 			return e
