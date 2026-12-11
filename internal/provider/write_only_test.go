@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -40,19 +41,31 @@ func TestMailboxUnsetPasswordIsKnownAfterApply(t *testing.T) {
 
 func TestReplaceIfWriteOnlyRecorded(t *testing.T) {
 	cases := map[string]struct {
-		state types.String
-		want  bool
+		state       types.String
+		want        bool
+		wantWarning bool // "only recorded": a value set over an unrecorded state
 	}{
-		"imported (null state) only records": {types.StringNull(), false},
-		"empty legacy state only records":    {types.StringValue(""), false},
-		"changed recorded value replaces":    {types.StringValue("old"), true},
+		"imported (null state) only records": {types.StringNull(), false, true},
+		"empty legacy state only records":    {types.StringValue(""), false, true},
+		"changed recorded value replaces":    {types.StringValue("old"), true, false},
 	}
 	for name, c := range cases {
-		req := planmodifier.StringRequest{StateValue: c.state, PlanValue: types.StringValue("new")}
+		req := planmodifier.StringRequest{
+			Path:        path.Root("notes"),
+			StateValue:  c.state,
+			ConfigValue: types.StringValue("new"),
+			PlanValue:   types.StringValue("new"),
+		}
 		var resp stringplanmodifier.RequiresReplaceIfFuncResponse
 		replaceIfWriteOnlyRecorded(context.Background(), req, &resp)
 		if resp.RequiresReplace != c.want {
 			t.Errorf("%s: RequiresReplace = %v, want %v", name, resp.RequiresReplace, c.want)
+		}
+		if got := resp.Diagnostics.WarningsCount() == 1; got != c.wantWarning {
+			t.Errorf("%s: warning = %v, want %v (%v)", name, got, c.wantWarning, resp.Diagnostics)
+		}
+		if resp.Diagnostics.HasError() {
+			t.Errorf("%s: unexpected error %v", name, resp.Diagnostics)
 		}
 	}
 }

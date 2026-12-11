@@ -305,6 +305,9 @@ func TestReadOverrideUnifiedGroup(t *testing.T) {
 		if !a.WriteOnly {
 			t.Errorf("UnifiedGroup %s is not WriteOnly: its read would force replacement", name)
 		}
+		if want := name == "Name" || name == "ManagedBy"; a.DataSourceReads != want {
+			t.Errorf("UnifiedGroup %s: DataSourceReads=%v, want %v", name, a.DataSourceReads, want)
+		}
 	}
 	// Returned as configured: keeps its plain read.
 	var hidden genframework.Attribute

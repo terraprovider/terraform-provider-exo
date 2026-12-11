@@ -829,14 +829,24 @@ var writeOnlyParams = map[string]map[string]bool{
 	},
 }
 
-// readOverride applies readAliases and writeOnlyParams to the attribute built
-// for param name of noun.
+// dataSourceReadsParams are writeOnlyParams that Get-<Noun> does return, only
+// not in the configured form. The resource keeps the configured value (as for
+// any WriteOnly attribute), while the data sources still read the API value
+// (genframework DataSourceReads), so they keep returning it.
+var dataSourceReadsParams = map[string]map[string]bool{
+	// Name: "<display name>_<Entra object id>"; ManagedBy: recipient names.
+	"UnifiedGroup": {"Name": true, "ManagedBy": true},
+}
+
+// readOverride applies readAliases and writeOnlyParams (with
+// dataSourceReadsParams) to the attribute built for param name of noun.
 func readOverride(noun, name string, a *genframework.Attribute) {
 	if api, ok := readAliases[noun][name]; ok {
 		a.APIName = api
 	}
 	if writeOnlyParams[noun][name] {
 		a.WriteOnly = true
+		a.DataSourceReads = dataSourceReadsParams[noun][name]
 	}
 }
 

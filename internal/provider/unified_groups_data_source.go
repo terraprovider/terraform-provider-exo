@@ -125,6 +125,14 @@ func (d *unifiedGroupListDataSource) Read(ctx context.Context, req datasource.Re
 		var e unifiedGroupModel
 		readUnifiedGroup(ctx, obj, &e)
 		e.Identity = types.StringValue(firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name")))
+		e.ConvertClosedDlToPrivateGroup = types.BoolNull()
+		e.DeleteDlAfterMigration = types.BoolNull()
+		e.DlIdentity = types.StringNull()
+		e.ExecutingUser = types.StringNull()
+		e.ExoErrorAsWarning = types.BoolNull()
+		e.Members = types.SetNull(types.StringType)
+		e.Owner = types.StringNull()
+		e.SuppressWarmupMessage = types.BoolNull()
 		data.Items = append(data.Items, e)
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)

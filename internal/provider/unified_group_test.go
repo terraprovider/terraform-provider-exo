@@ -68,3 +68,35 @@ func TestUnifiedGroupReadKeepsCreateInputs(t *testing.T) {
 		t.Errorf("hidden_group_membership_enabled after refresh = %v, want true (read from Exchange)", m.HiddenGroupMembershipEnabled)
 	}
 }
+
+// name and managed_by are write-only for the resource, but the data sources
+// still return the API values (DataSourceReads). The plural data source sets
+// the never-read write-only attributes, the members set included, to typed
+// nulls; an untyped one fails the whole read.
+func TestUnifiedGroupDataSourcesReadNameAndManagedBy(t *testing.T) {
+	t.Parallel()
+	c, _ := newFakeClient(t, fakeUnifiedGroup())
+	ctx := context.Background()
+	const name = "example-m365_5b1f0f2e-8d0c-4f43-9a55-3c1d2e4f6a71"
+
+	var one unifiedGroupModel
+	state := runDataSource(t, &unifiedGroupDataSource{client: c}, map[string]attr.Value{"identity": types.StringValue("example-m365")})
+	if d := state.Get(ctx, &one); d.HasError() {
+		t.Fatal(d)
+	}
+	if one.Name.ValueString() != name || !one.ManagedBy.Equal(stringSet("Owner")) {
+		t.Errorf("data source: name=%v managed_by=%v, want the API values", one.Name, one.ManagedBy)
+	}
+
+	var list unifiedGroupListModel
+	state = runDataSource(t, &unifiedGroupListDataSource{client: c}, nil)
+	if d := state.Get(ctx, &list); d.HasError() {
+		t.Fatal(d)
+	}
+	if len(list.Items) != 1 || list.Items[0].Name.ValueString() != name || !list.Items[0].ManagedBy.Equal(stringSet("Owner")) {
+		t.Fatalf("list data source: %+v, want one group with the API name and managed_by", list.Items)
+	}
+	if e := list.Items[0]; !e.Members.IsNull() || !e.Owner.IsNull() {
+		t.Errorf("list data source: members=%v owner=%v, want null (never read)", e.Members, e.Owner)
+	}
+}

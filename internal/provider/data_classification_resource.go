@@ -53,7 +53,7 @@ func (r *dataClassificationResource) Schema(_ context.Context, _ resource.Schema
 		Attributes: map[string]schema.Attribute{
 			"id":       schema.StringAttribute{Computed: true, Description: "Object identifier (GUID).", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 			"identity": schema.StringAttribute{Computed: true, Description: "Identity used to target the object in cmdlets.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
-			"classification_rule_collection_identity": schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -ClassificationRuleCollectionIdentity parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()}},
+			"classification_rule_collection_identity": schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -ClassificationRuleCollectionIdentity parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()}},
 			"description":  schema.StringAttribute{Required: true, Description: "Maps to the -Description parameter."},
 			"fingerprints": schema.SetAttribute{ElementType: types.StringType, Required: true, Description: "Maps to the -Fingerprints parameter."},
 			"is_default":   schema.BoolAttribute{Optional: true, Computed: true, Description: "Maps to the -IsDefault parameter.", PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()}},

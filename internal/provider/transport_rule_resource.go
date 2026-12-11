@@ -393,7 +393,7 @@ func (r *transportRuleResource) Schema(_ context.Context, _ resource.SchemaReque
 			"subject_matches_patterns":                            schema.SetAttribute{ElementType: types.StringType, Optional: true, Computed: true, Description: "Maps to the -SubjectMatchesPatterns parameter.", PlanModifiers: []planmodifier.Set{setplanmodifier.UseStateForUnknown()}},
 			"subject_or_body_contains_words":                      schema.SetAttribute{ElementType: types.StringType, Optional: true, Computed: true, Description: "Maps to the -SubjectOrBodyContainsWords parameter.", PlanModifiers: []planmodifier.Set{setplanmodifier.UseStateForUnknown()}},
 			"subject_or_body_matches_patterns":                    schema.SetAttribute{ElementType: types.StringType, Optional: true, Computed: true, Description: "Maps to the -SubjectOrBodyMatchesPatterns parameter.", PlanModifiers: []planmodifier.Set{setplanmodifier.UseStateForUnknown()}},
-			"use_legacy_regex":                                    schema.BoolAttribute{Optional: true, Computed: true, Description: "Maps to the -UseLegacyRegex parameter.", PlanModifiers: []planmodifier.Bool{boolplanmodifier.RequiresReplace(), boolplanmodifier.UseStateForUnknown()}},
+			"use_legacy_regex":                                    schema.BoolAttribute{Optional: true, Computed: true, Description: "Maps to the -UseLegacyRegex parameter.", PlanModifiers: []planmodifier.Bool{boolplanmodifier.RequiresReplaceIfConfigured(), boolplanmodifier.UseStateForUnknown()}},
 			"with_importance":                                     schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -WithImportance parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 		},
 	}

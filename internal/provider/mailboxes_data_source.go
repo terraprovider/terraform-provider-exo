@@ -210,6 +210,8 @@ func (d *mailboxListDataSource) Read(ctx context.Context, req datasource.ReadReq
 		var e mailboxModel
 		readMailbox(ctx, obj, &e)
 		e.Identity = types.StringValue(firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name")))
+		e.Password = types.StringNull()
+		e.RoomMailboxPassword = types.StringNull()
 		data.Items = append(data.Items, e)
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
