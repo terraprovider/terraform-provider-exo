@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -73,6 +74,15 @@ func runDelete(t *testing.T, r resource.Resource, prior tfsdk.State) diag.Diagno
 	resp := resource.DeleteResponse{State: tfsdk.State{Schema: prior.Schema, Raw: prior.Raw.Copy()}}
 	r.Delete(ctx, resource.DeleteRequest{State: prior}, &resp)
 	return resp.Diagnostics
+}
+
+// cmdlets joins the names of the cmdlets called.
+func cmdlets(calls []fakeCall) string {
+	var names []string
+	for _, c := range calls {
+		names = append(names, c.Cmdlet)
+	}
+	return strings.Join(names, " ")
 }
 
 func stringSet(values ...string) types.Set {

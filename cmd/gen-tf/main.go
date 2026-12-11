@@ -202,8 +202,10 @@ func buildResource(noun string, verbs map[string]spec.Cmdlet, byNoun map[string]
 			Object:       p.Kind() == spec.KindAny,
 			PointerParam: isPointer(p),
 			Delta:        at == genframework.TypeStringSet && inU && firstParam(name, setCmd).DeltaCapable(), // clear via Remove delta
-			Toggle:       toggle,
-			StateField:   stateField(toggle),
+			// Only a Set-only attribute can be part of the create follow-up.
+			SkipSetAfterCreate: inU && !inC && createFollowUpExclusions[noun][name] != "",
+			Toggle:             toggle,
+			StateField:         stateField(toggle),
 		})
 		mailboxType(noun, name, selector, &attrs[len(attrs)-1])
 		readOverride(noun, name, &attrs[len(attrs)-1])
@@ -229,7 +231,35 @@ func buildResource(noun string, verbs map[string]spec.Cmdlet, byNoun map[string]
 		Members:           members,
 		Plural:            true, // also expose a list-all data source
 		SparseWrite:       true, // see sparseWrite
+		// New-* and Set-* take different parameters (New-Mailbox has no
+		// -HiddenFromAddressListsEnabled, -EmailAddresses, -GrantSendOnBehalfTo): the
+		// attributes only Set-* accepts are written by a follow-up call in Create.
+		SetAfterCreate: createFollowUpExclusions[noun][wholeNoun] == "",
 	}, true, ""
+}
+
+// wholeNoun is the createFollowUpExclusions key that excludes a noun as a whole.
+const wholeNoun = "*"
+
+// createFollowUpExclusions keeps Set-only parameters out of the Set-* that
+// Create sends right after New-* (genframework Resource.SetAfterCreate): by
+// noun, then by parameter, or by wholeNoun for every parameter of the noun.
+// The value is the reason. An excluded parameter behaves as without the
+// follow-up: Create does not send it, and the first update writes it.
+var createFollowUpExclusions = map[string]map[string]string{
+	"MigrationBatch": {
+		wholeNoun: "its Set-only parameters (-AddUsers, -ApproveSkippedItems, -SyncNow, -Update) are action switches: they start an action on a batch, they do not configure a new one",
+	},
+	"RetentionPolicyTag": {
+		"Mailbox":           "parameter set ParameterSetMailboxTask, which has no -Identity: Exchange cannot take it in a call that addresses the tag",
+		"OptionalInMailbox": "parameter set ParameterSetMailboxTask, which has no -Identity: Exchange cannot take it in a call that addresses the tag",
+	},
+	"MailboxRestoreRequest": {
+		"RehomeRequest": "parameter set Rehome, which has no -Identity: Exchange cannot take it in a call that addresses the request",
+	},
+	"ReportSchedule": {
+		"ScheduleID": "parameter set ScheduledId, which has no -Identity: Exchange cannot take it in a call that addresses the schedule",
+	},
 }
 
 // toggleFor returns the Enable-/Disable-<Noun> pair that switches the bool

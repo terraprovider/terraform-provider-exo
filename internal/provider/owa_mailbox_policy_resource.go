@@ -331,13 +331,1306 @@ func (r *owaMailboxPolicyResource) Create(ctx context.Context, req resource.Crea
 	obj := firstObject(res.Value)
 	cfg := plan
 	ident := firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name"))
-	if !r.refresh(ctx, ident, &plan, &resp.Diagnostics, nil) {
-		if resp.Diagnostics.HasError() {
+	// Follow-up Set-OwaMailboxPolicy, before the object is read back: the configured attributes
+	// that New-OwaMailboxPolicy does not accept. The read below waits for what it wrote.
+	var reflected func(map[string]any) bool
+	followedUp := false
+	{
+		sp := exo.SetOwaMailboxPolicyParams{}
+		sp.Identity = ident
+		followUp := false
+		var fd diag.Diagnostics
+		sent := map[string]types.String{} // the strings sent, by read-back field
+		if !config.AccountTransferEnabled.IsNull() && !plan.AccountTransferEnabled.IsUnknown() {
+			if !plan.AccountTransferEnabled.IsUnknown() {
+				sp.AccountTransferEnabled = plan.AccountTransferEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if config.ActionForUnknownFileAndMIMETypes.ValueString() != "" && !plan.ActionForUnknownFileAndMIMETypes.IsUnknown() {
+			if v := objectParam(plan.ActionForUnknownFileAndMIMETypes.ValueString()); v != nil {
+				sp.ActionForUnknownFileAndMIMETypes = v
+				followUp = true
+			}
+		}
+		if !config.ActiveSyncIntegrationEnabled.IsNull() && !plan.ActiveSyncIntegrationEnabled.IsUnknown() {
+			if !plan.ActiveSyncIntegrationEnabled.IsUnknown() {
+				sp.ActiveSyncIntegrationEnabled = plan.ActiveSyncIntegrationEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.AdditionalAccountsEnabled.IsNull() && !plan.AdditionalAccountsEnabled.IsUnknown() {
+			if !plan.AdditionalAccountsEnabled.IsUnknown() {
+				sp.AdditionalAccountsEnabled = plan.AdditionalAccountsEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.AdditionalStorageProvidersAvailable.IsNull() && !plan.AdditionalStorageProvidersAvailable.IsUnknown() {
+			if !plan.AdditionalStorageProvidersAvailable.IsUnknown() {
+				sp.AdditionalStorageProvidersAvailable = plan.AdditionalStorageProvidersAvailable.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.AllAddressListsEnabled.IsNull() && !plan.AllAddressListsEnabled.IsUnknown() {
+			if !plan.AllAddressListsEnabled.IsUnknown() {
+				sp.AllAddressListsEnabled = plan.AllAddressListsEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.AllowCopyContactsToDeviceAddressBook.IsNull() && !plan.AllowCopyContactsToDeviceAddressBook.IsUnknown() {
+			if !plan.AllowCopyContactsToDeviceAddressBook.IsUnknown() {
+				sp.AllowCopyContactsToDeviceAddressBook = plan.AllowCopyContactsToDeviceAddressBook.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if config.AllowOfflineOn.ValueString() != "" && !plan.AllowOfflineOn.IsUnknown() {
+			if v := objectParam(plan.AllowOfflineOn.ValueString()); v != nil {
+				sp.AllowOfflineOn = v
+				followUp = true
+			}
+		}
+		if !config.AllowedFileTypes.IsNull() && !plan.AllowedFileTypes.IsUnknown() {
+			if v := toStringSlice(ctx, plan.AllowedFileTypes, &fd); len(v) > 0 {
+				sp.AllowedFileTypes = append([]string{}, v...)
+				followUp = true
+			}
+		}
+		if !config.AllowedMimeTypes.IsNull() && !plan.AllowedMimeTypes.IsUnknown() {
+			if v := toStringSlice(ctx, plan.AllowedMimeTypes, &fd); len(v) > 0 {
+				sp.AllowedMimeTypes = append([]string{}, v...)
+				followUp = true
+			}
+		}
+		if !config.AllowedOrganizationAccountDomains.IsNull() && !plan.AllowedOrganizationAccountDomains.IsUnknown() {
+			sp.AllowedOrganizationAccountDomains = append([]string{}, toStringSlice(ctx, plan.AllowedOrganizationAccountDomains, &fd)...)
+			followUp = true
+		}
+		if !config.AttachmentsOfflineEnabledWin.IsNull() && !plan.AttachmentsOfflineEnabledWin.IsUnknown() {
+			if !plan.AttachmentsOfflineEnabledWin.IsUnknown() {
+				sp.AttachmentsOfflineEnabledWin = plan.AttachmentsOfflineEnabledWin.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.BizBarEnabled.IsNull() && !plan.BizBarEnabled.IsUnknown() {
+			if !plan.BizBarEnabled.IsUnknown() {
+				sp.BizBarEnabled = plan.BizBarEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.BlockedFileTypes.IsNull() && !plan.BlockedFileTypes.IsUnknown() {
+			if v := toStringSlice(ctx, plan.BlockedFileTypes, &fd); len(v) > 0 {
+				sp.BlockedFileTypes = append([]string{}, v...)
+				followUp = true
+			}
+		}
+		if !config.BlockedMimeTypes.IsNull() && !plan.BlockedMimeTypes.IsUnknown() {
+			if v := toStringSlice(ctx, plan.BlockedMimeTypes, &fd); len(v) > 0 {
+				sp.BlockedMimeTypes = append([]string{}, v...)
+				followUp = true
+			}
+		}
+		if !config.BookingsMailboxCreationEnabled.IsNull() && !plan.BookingsMailboxCreationEnabled.IsUnknown() {
+			if !plan.BookingsMailboxCreationEnabled.IsUnknown() {
+				sp.BookingsMailboxCreationEnabled = plan.BookingsMailboxCreationEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.BookingsMailboxDomain.IsNull() && !plan.BookingsMailboxDomain.IsUnknown() {
+			if v := plan.BookingsMailboxDomain.ValueString(); v != "" {
+				sp.BookingsMailboxDomain = v
+				followUp = true
+				sent["BookingsMailboxDomain"] = plan.BookingsMailboxDomain
+			}
+		}
+		if config.BulkImportEMLEnabled.ValueString() != "" && !plan.BulkImportEMLEnabled.IsUnknown() {
+			if v := objectParam(plan.BulkImportEMLEnabled.ValueString()); v != nil {
+				sp.BulkImportEMLEnabled = v
+				followUp = true
+			}
+		}
+		if !config.CalendarEnabled.IsNull() && !plan.CalendarEnabled.IsUnknown() {
+			if !plan.CalendarEnabled.IsUnknown() {
+				sp.CalendarEnabled = plan.CalendarEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.ChangePasswordEnabled.IsNull() && !plan.ChangePasswordEnabled.IsUnknown() {
+			if !plan.ChangePasswordEnabled.IsUnknown() {
+				sp.ChangePasswordEnabled = plan.ChangePasswordEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.ChangeSettingsAccountEnabled.IsNull() && !plan.ChangeSettingsAccountEnabled.IsUnknown() {
+			if !plan.ChangeSettingsAccountEnabled.IsUnknown() {
+				sp.ChangeSettingsAccountEnabled = plan.ChangeSettingsAccountEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.ClassicAttachmentsEnabled.IsNull() && !plan.ClassicAttachmentsEnabled.IsUnknown() {
+			if !plan.ClassicAttachmentsEnabled.IsUnknown() {
+				sp.ClassicAttachmentsEnabled = plan.ClassicAttachmentsEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if config.ConditionalAccessPolicy.ValueString() != "" && !plan.ConditionalAccessPolicy.IsUnknown() {
+			if v := objectParam(plan.ConditionalAccessPolicy.ValueString()); v != nil {
+				sp.ConditionalAccessPolicy = v
+				followUp = true
+			}
+		}
+		if !config.ContactsEnabled.IsNull() && !plan.ContactsEnabled.IsUnknown() {
+			if !plan.ContactsEnabled.IsUnknown() {
+				sp.ContactsEnabled = plan.ContactsEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.DefaultClientLanguage.IsNull() && !plan.DefaultClientLanguage.IsUnknown() {
+			if !plan.DefaultClientLanguage.IsUnknown() {
+				sp.DefaultClientLanguage = plan.DefaultClientLanguage.ValueInt64Pointer()
+				followUp = true
+			}
+		}
+		if !config.DefaultTheme.IsNull() && !plan.DefaultTheme.IsUnknown() {
+			if v := plan.DefaultTheme.ValueString(); v != "" {
+				sp.DefaultTheme = v
+				followUp = true
+				sent["DefaultTheme"] = plan.DefaultTheme
+			}
+		}
+		if !config.DelegateAccessEnabled.IsNull() && !plan.DelegateAccessEnabled.IsUnknown() {
+			if !plan.DelegateAccessEnabled.IsUnknown() {
+				sp.DelegateAccessEnabled = plan.DelegateAccessEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.DirectFileAccessOnPrivateComputersEnabled.IsNull() && !plan.DirectFileAccessOnPrivateComputersEnabled.IsUnknown() {
+			if !plan.DirectFileAccessOnPrivateComputersEnabled.IsUnknown() {
+				sp.DirectFileAccessOnPrivateComputersEnabled = plan.DirectFileAccessOnPrivateComputersEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.DirectFileAccessOnPublicComputersEnabled.IsNull() && !plan.DirectFileAccessOnPublicComputersEnabled.IsUnknown() {
+			if !plan.DirectFileAccessOnPublicComputersEnabled.IsUnknown() {
+				sp.DirectFileAccessOnPublicComputersEnabled = plan.DirectFileAccessOnPublicComputersEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.DisableFacebook.IsNull() && !plan.DisableFacebook.IsUnknown() {
+			if !plan.DisableFacebook.IsUnknown() {
+				sp.DisableFacebook = plan.DisableFacebook.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.DisplayPhotosEnabled.IsNull() && !plan.DisplayPhotosEnabled.IsUnknown() {
+			if !plan.DisplayPhotosEnabled.IsUnknown() {
+				sp.DisplayPhotosEnabled = plan.DisplayPhotosEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.EmptyStateEnabled.IsNull() && !plan.EmptyStateEnabled.IsUnknown() {
+			if !plan.EmptyStateEnabled.IsUnknown() {
+				sp.EmptyStateEnabled = plan.EmptyStateEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.ExplicitLogonEnabled.IsNull() && !plan.ExplicitLogonEnabled.IsUnknown() {
+			if !plan.ExplicitLogonEnabled.IsUnknown() {
+				sp.ExplicitLogonEnabled = plan.ExplicitLogonEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.ExternalContentSettingsAllowed.IsNull() && !plan.ExternalContentSettingsAllowed.IsUnknown() {
+			sp.ExternalContentSettingsAllowed = append([]string{}, toStringSlice(ctx, plan.ExternalContentSettingsAllowed, &fd)...)
+			followUp = true
+		}
+		if !config.ExternalImageProxyEnabled.IsNull() && !plan.ExternalImageProxyEnabled.IsUnknown() {
+			if !plan.ExternalImageProxyEnabled.IsUnknown() {
+				sp.ExternalImageProxyEnabled = plan.ExternalImageProxyEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.ExternalSPMySiteHostURL.IsNull() && !plan.ExternalSPMySiteHostURL.IsUnknown() {
+			if v := plan.ExternalSPMySiteHostURL.ValueString(); v != "" {
+				sp.ExternalSPMySiteHostURL = v
+				followUp = true
+				sent["ExternalSPMySiteHostURL"] = plan.ExternalSPMySiteHostURL
+			}
+		}
+		if !config.FeedbackEnabled.IsNull() && !plan.FeedbackEnabled.IsUnknown() {
+			if !plan.FeedbackEnabled.IsUnknown() {
+				sp.FeedbackEnabled = plan.FeedbackEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.ForceSaveAttachmentFilteringEnabled.IsNull() && !plan.ForceSaveAttachmentFilteringEnabled.IsUnknown() {
+			if !plan.ForceSaveAttachmentFilteringEnabled.IsUnknown() {
+				sp.ForceSaveAttachmentFilteringEnabled = plan.ForceSaveAttachmentFilteringEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.ForceSaveFileTypes.IsNull() && !plan.ForceSaveFileTypes.IsUnknown() {
+			if v := toStringSlice(ctx, plan.ForceSaveFileTypes, &fd); len(v) > 0 {
+				sp.ForceSaveFileTypes = append([]string{}, v...)
+				followUp = true
+			}
+		}
+		if !config.ForceSaveMimeTypes.IsNull() && !plan.ForceSaveMimeTypes.IsUnknown() {
+			if v := toStringSlice(ctx, plan.ForceSaveMimeTypes, &fd); len(v) > 0 {
+				sp.ForceSaveMimeTypes = append([]string{}, v...)
+				followUp = true
+			}
+		}
+		if !config.ForceWacViewingFirstOnPrivateComputers.IsNull() && !plan.ForceWacViewingFirstOnPrivateComputers.IsUnknown() {
+			if !plan.ForceWacViewingFirstOnPrivateComputers.IsUnknown() {
+				sp.ForceWacViewingFirstOnPrivateComputers = plan.ForceWacViewingFirstOnPrivateComputers.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.ForceWacViewingFirstOnPublicComputers.IsNull() && !plan.ForceWacViewingFirstOnPublicComputers.IsUnknown() {
+			if !plan.ForceWacViewingFirstOnPublicComputers.IsUnknown() {
+				sp.ForceWacViewingFirstOnPublicComputers = plan.ForceWacViewingFirstOnPublicComputers.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.FreCardsEnabled.IsNull() && !plan.FreCardsEnabled.IsUnknown() {
+			if !plan.FreCardsEnabled.IsUnknown() {
+				sp.FreCardsEnabled = plan.FreCardsEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.GlobalAddressListEnabled.IsNull() && !plan.GlobalAddressListEnabled.IsUnknown() {
+			if !plan.GlobalAddressListEnabled.IsUnknown() {
+				sp.GlobalAddressListEnabled = plan.GlobalAddressListEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.GroupCreationEnabled.IsNull() && !plan.GroupCreationEnabled.IsUnknown() {
+			if !plan.GroupCreationEnabled.IsUnknown() {
+				sp.GroupCreationEnabled = plan.GroupCreationEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.HideClassicOutlookToggleOut.IsNull() && !plan.HideClassicOutlookToggleOut.IsUnknown() {
+			if !plan.HideClassicOutlookToggleOut.IsUnknown() {
+				sp.HideClassicOutlookToggleOut = plan.HideClassicOutlookToggleOut.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.IRMEnabled.IsNull() && !plan.IRMEnabled.IsUnknown() {
+			if !plan.IRMEnabled.IsUnknown() {
+				sp.IRMEnabled = plan.IRMEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.InstantMessagingEnabled.IsNull() && !plan.InstantMessagingEnabled.IsUnknown() {
+			if !plan.InstantMessagingEnabled.IsUnknown() {
+				sp.InstantMessagingEnabled = plan.InstantMessagingEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if config.InstantMessagingType.ValueString() != "" && !plan.InstantMessagingType.IsUnknown() {
+			if v := objectParam(plan.InstantMessagingType.ValueString()); v != nil {
+				sp.InstantMessagingType = v
+				followUp = true
+			}
+		}
+		if !config.InterestingCalendarsEnabled.IsNull() && !plan.InterestingCalendarsEnabled.IsUnknown() {
+			if !plan.InterestingCalendarsEnabled.IsUnknown() {
+				sp.InterestingCalendarsEnabled = plan.InterestingCalendarsEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.InternalSPMySiteHostURL.IsNull() && !plan.InternalSPMySiteHostURL.IsUnknown() {
+			if v := plan.InternalSPMySiteHostURL.ValueString(); v != "" {
+				sp.InternalSPMySiteHostURL = v
+				followUp = true
+				sent["InternalSPMySiteHostURL"] = plan.InternalSPMySiteHostURL
+			}
+		}
+		if !config.ItemsToOtherAccountsEnabled.IsNull() && !plan.ItemsToOtherAccountsEnabled.IsUnknown() {
+			if !plan.ItemsToOtherAccountsEnabled.IsUnknown() {
+				sp.ItemsToOtherAccountsEnabled = plan.ItemsToOtherAccountsEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.JournalEnabled.IsNull() && !plan.JournalEnabled.IsUnknown() {
+			if !plan.JournalEnabled.IsUnknown() {
+				sp.JournalEnabled = plan.JournalEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.LinkedInEnabled.IsNull() && !plan.LinkedInEnabled.IsUnknown() {
+			if !plan.LinkedInEnabled.IsUnknown() {
+				sp.LinkedInEnabled = plan.LinkedInEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.LocalEventsEnabled.IsNull() && !plan.LocalEventsEnabled.IsUnknown() {
+			if !plan.LocalEventsEnabled.IsUnknown() {
+				sp.LocalEventsEnabled = plan.LocalEventsEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.LogonAndErrorLanguage.IsNull() && !plan.LogonAndErrorLanguage.IsUnknown() {
+			if !plan.LogonAndErrorLanguage.IsUnknown() {
+				sp.LogonAndErrorLanguage = plan.LogonAndErrorLanguage.ValueInt64Pointer()
+				followUp = true
+			}
+		}
+		if !config.MessagePreviewsDisabled.IsNull() && !plan.MessagePreviewsDisabled.IsUnknown() {
+			if !plan.MessagePreviewsDisabled.IsUnknown() {
+				sp.MessagePreviewsDisabled = plan.MessagePreviewsDisabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.MonthlyUpdatesEnabled.IsNull() && !plan.MonthlyUpdatesEnabled.IsUnknown() {
+			if !plan.MonthlyUpdatesEnabled.IsUnknown() {
+				sp.MonthlyUpdatesEnabled = plan.MonthlyUpdatesEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.NotesEnabled.IsNull() && !plan.NotesEnabled.IsUnknown() {
+			if !plan.NotesEnabled.IsUnknown() {
+				sp.NotesEnabled = plan.NotesEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.NpsSurveysEnabled.IsNull() && !plan.NpsSurveysEnabled.IsUnknown() {
+			if !plan.NpsSurveysEnabled.IsUnknown() {
+				sp.NpsSurveysEnabled = plan.NpsSurveysEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.OWALightEnabled.IsNull() && !plan.OWALightEnabled.IsUnknown() {
+			if !plan.OWALightEnabled.IsUnknown() {
+				sp.OWALightEnabled = plan.OWALightEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.OfflineDaysOfEmailToSave.IsNull() && !plan.OfflineDaysOfEmailToSave.IsUnknown() {
+			if !plan.OfflineDaysOfEmailToSave.IsUnknown() {
+				sp.OfflineDaysOfEmailToSave = plan.OfflineDaysOfEmailToSave.ValueInt64Pointer()
+				followUp = true
+			}
+		}
+		if !config.OfflineDaysOfEmailToSaveSelectionEnabled.IsNull() && !plan.OfflineDaysOfEmailToSaveSelectionEnabled.IsUnknown() {
+			if !plan.OfflineDaysOfEmailToSaveSelectionEnabled.IsUnknown() {
+				sp.OfflineDaysOfEmailToSaveSelectionEnabled = plan.OfflineDaysOfEmailToSaveSelectionEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.OfflineEnabledWeb.IsNull() && !plan.OfflineEnabledWeb.IsUnknown() {
+			if !plan.OfflineEnabledWeb.IsUnknown() {
+				sp.OfflineEnabledWeb = plan.OfflineEnabledWeb.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.OfflineEnabledWin.IsNull() && !plan.OfflineEnabledWin.IsUnknown() {
+			if !plan.OfflineEnabledWin.IsUnknown() {
+				sp.OfflineEnabledWin = plan.OfflineEnabledWin.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.OnSendAddinsEnabled.IsNull() && !plan.OnSendAddinsEnabled.IsUnknown() {
+			if !plan.OnSendAddinsEnabled.IsUnknown() {
+				sp.OnSendAddinsEnabled = plan.OnSendAddinsEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.OneDriveAttachmentsEnabled.IsNull() && !plan.OneDriveAttachmentsEnabled.IsUnknown() {
+			if !plan.OneDriveAttachmentsEnabled.IsUnknown() {
+				sp.OneDriveAttachmentsEnabled = plan.OneDriveAttachmentsEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.OneWinNativeOutlookEnabled.IsNull() && !plan.OneWinNativeOutlookEnabled.IsUnknown() {
+			if !plan.OneWinNativeOutlookEnabled.IsUnknown() {
+				sp.OneWinNativeOutlookEnabled = plan.OneWinNativeOutlookEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.OrganizationEnabled.IsNull() && !plan.OrganizationEnabled.IsUnknown() {
+			if !plan.OrganizationEnabled.IsUnknown() {
+				sp.OrganizationEnabled = plan.OrganizationEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if config.OutboundCharset.ValueString() != "" && !plan.OutboundCharset.IsUnknown() {
+			if v := objectParam(plan.OutboundCharset.ValueString()); v != nil {
+				sp.OutboundCharset = v
+				followUp = true
+			}
+		}
+		if !config.OutlookBetaToggleEnabled.IsNull() && !plan.OutlookBetaToggleEnabled.IsUnknown() {
+			if !plan.OutlookBetaToggleEnabled.IsUnknown() {
+				sp.OutlookBetaToggleEnabled = plan.OutlookBetaToggleEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if config.OutlookDataFile.ValueString() != "" && !plan.OutlookDataFile.IsUnknown() {
+			if v := objectParam(plan.OutlookDataFile.ValueString()); v != nil {
+				sp.OutlookDataFile = v
+				followUp = true
+			}
+		}
+		if config.OutlookNewslettersAccessLevel.ValueString() != "" && !plan.OutlookNewslettersAccessLevel.IsUnknown() {
+			if v := objectParam(plan.OutlookNewslettersAccessLevel.ValueString()); v != nil {
+				sp.OutlookNewslettersAccessLevel = v
+				followUp = true
+			}
+		}
+		if config.OutlookNewslettersReactions.ValueString() != "" && !plan.OutlookNewslettersReactions.IsUnknown() {
+			if v := objectParam(plan.OutlookNewslettersReactions.ValueString()); v != nil {
+				sp.OutlookNewslettersReactions = v
+				followUp = true
+			}
+		}
+		if config.OutlookNewslettersShowMore.ValueString() != "" && !plan.OutlookNewslettersShowMore.IsUnknown() {
+			if v := objectParam(plan.OutlookNewslettersShowMore.ValueString()); v != nil {
+				sp.OutlookNewslettersShowMore = v
+				followUp = true
+			}
+		}
+		if !config.PersonalAccountCalendarsEnabled.IsNull() && !plan.PersonalAccountCalendarsEnabled.IsUnknown() {
+			if !plan.PersonalAccountCalendarsEnabled.IsUnknown() {
+				sp.PersonalAccountCalendarsEnabled = plan.PersonalAccountCalendarsEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.PersonalAccountsEnabled.IsNull() && !plan.PersonalAccountsEnabled.IsUnknown() {
+			if !plan.PersonalAccountsEnabled.IsUnknown() {
+				sp.PersonalAccountsEnabled = plan.PersonalAccountsEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.PersonalBookingsDisabled.IsNull() && !plan.PersonalBookingsDisabled.IsUnknown() {
+			if !plan.PersonalBookingsDisabled.IsUnknown() {
+				sp.PersonalBookingsDisabled = plan.PersonalBookingsDisabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.PhoneticSupportEnabled.IsNull() && !plan.PhoneticSupportEnabled.IsUnknown() {
+			if !plan.PhoneticSupportEnabled.IsUnknown() {
+				sp.PhoneticSupportEnabled = plan.PhoneticSupportEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.PlacesEnabled.IsNull() && !plan.PlacesEnabled.IsUnknown() {
+			if !plan.PlacesEnabled.IsUnknown() {
+				sp.PlacesEnabled = plan.PlacesEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.PremiumClientEnabled.IsNull() && !plan.PremiumClientEnabled.IsUnknown() {
+			if !plan.PremiumClientEnabled.IsUnknown() {
+				sp.PremiumClientEnabled = plan.PremiumClientEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.PrintWithoutDownloadEnabled.IsNull() && !plan.PrintWithoutDownloadEnabled.IsUnknown() {
+			if !plan.PrintWithoutDownloadEnabled.IsUnknown() {
+				sp.PrintWithoutDownloadEnabled = plan.PrintWithoutDownloadEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.ProjectMocaEnabled.IsNull() && !plan.ProjectMocaEnabled.IsUnknown() {
+			if !plan.ProjectMocaEnabled.IsUnknown() {
+				sp.ProjectMocaEnabled = plan.ProjectMocaEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.PublicFoldersEnabled.IsNull() && !plan.PublicFoldersEnabled.IsUnknown() {
+			if !plan.PublicFoldersEnabled.IsUnknown() {
+				sp.PublicFoldersEnabled = plan.PublicFoldersEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.RecoverDeletedItemsEnabled.IsNull() && !plan.RecoverDeletedItemsEnabled.IsUnknown() {
+			if !plan.RecoverDeletedItemsEnabled.IsUnknown() {
+				sp.RecoverDeletedItemsEnabled = plan.RecoverDeletedItemsEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.ReferenceAttachmentsEnabled.IsNull() && !plan.ReferenceAttachmentsEnabled.IsUnknown() {
+			if !plan.ReferenceAttachmentsEnabled.IsUnknown() {
+				sp.ReferenceAttachmentsEnabled = plan.ReferenceAttachmentsEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.RemindersAndNotificationsEnabled.IsNull() && !plan.RemindersAndNotificationsEnabled.IsUnknown() {
+			if !plan.RemindersAndNotificationsEnabled.IsUnknown() {
+				sp.RemindersAndNotificationsEnabled = plan.RemindersAndNotificationsEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.ReportJunkEmailEnabled.IsNull() && !plan.ReportJunkEmailEnabled.IsUnknown() {
+			if !plan.ReportJunkEmailEnabled.IsUnknown() {
+				sp.ReportJunkEmailEnabled = plan.ReportJunkEmailEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.RulesEnabled.IsNull() && !plan.RulesEnabled.IsUnknown() {
+			if !plan.RulesEnabled.IsUnknown() {
+				sp.RulesEnabled = plan.RulesEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.SMimeSuppressNameChecksEnabled.IsNull() && !plan.SMimeSuppressNameChecksEnabled.IsUnknown() {
+			if !plan.SMimeSuppressNameChecksEnabled.IsUnknown() {
+				sp.SMimeSuppressNameChecksEnabled = plan.SMimeSuppressNameChecksEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.SatisfactionEnabled.IsNull() && !plan.SatisfactionEnabled.IsUnknown() {
+			if !plan.SatisfactionEnabled.IsUnknown() {
+				sp.SatisfactionEnabled = plan.SatisfactionEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.SaveAttachmentsToCloudEnabled.IsNull() && !plan.SaveAttachmentsToCloudEnabled.IsUnknown() {
+			if !plan.SaveAttachmentsToCloudEnabled.IsUnknown() {
+				sp.SaveAttachmentsToCloudEnabled = plan.SaveAttachmentsToCloudEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.SearchFoldersEnabled.IsNull() && !plan.SearchFoldersEnabled.IsUnknown() {
+			if !plan.SearchFoldersEnabled.IsUnknown() {
+				sp.SearchFoldersEnabled = plan.SearchFoldersEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.SetPhotoEnabled.IsNull() && !plan.SetPhotoEnabled.IsUnknown() {
+			if !plan.SetPhotoEnabled.IsUnknown() {
+				sp.SetPhotoEnabled = plan.SetPhotoEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.SetPhotoURL.IsNull() && !plan.SetPhotoURL.IsUnknown() {
+			if v := plan.SetPhotoURL.ValueString(); v != "" {
+				sp.SetPhotoURL = v
+				followUp = true
+				sent["SetPhotoURL"] = plan.SetPhotoURL
+			}
+		}
+		if !config.ShowOnlineArchiveEnabled.IsNull() && !plan.ShowOnlineArchiveEnabled.IsUnknown() {
+			if !plan.ShowOnlineArchiveEnabled.IsUnknown() {
+				sp.ShowOnlineArchiveEnabled = plan.ShowOnlineArchiveEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.SignaturesEnabled.IsNull() && !plan.SignaturesEnabled.IsUnknown() {
+			if !plan.SignaturesEnabled.IsUnknown() {
+				sp.SignaturesEnabled = plan.SignaturesEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.SilverlightEnabled.IsNull() && !plan.SilverlightEnabled.IsUnknown() {
+			if !plan.SilverlightEnabled.IsUnknown() {
+				sp.SilverlightEnabled = plan.SilverlightEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.SkipCreateUnifiedGroupCustomSharepointClassification.IsNull() && !plan.SkipCreateUnifiedGroupCustomSharepointClassification.IsUnknown() {
+			if !plan.SkipCreateUnifiedGroupCustomSharepointClassification.IsUnknown() {
+				sp.SkipCreateUnifiedGroupCustomSharepointClassification = plan.SkipCreateUnifiedGroupCustomSharepointClassification.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.SpellCheckerEnabled.IsNull() && !plan.SpellCheckerEnabled.IsUnknown() {
+			if !plan.SpellCheckerEnabled.IsUnknown() {
+				sp.SpellCheckerEnabled = plan.SpellCheckerEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.TasksEnabled.IsNull() && !plan.TasksEnabled.IsUnknown() {
+			if !plan.TasksEnabled.IsUnknown() {
+				sp.TasksEnabled = plan.TasksEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.TeamsnapCalendarsEnabled.IsNull() && !plan.TeamsnapCalendarsEnabled.IsUnknown() {
+			if !plan.TeamsnapCalendarsEnabled.IsUnknown() {
+				sp.TeamsnapCalendarsEnabled = plan.TeamsnapCalendarsEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.TextMessagingEnabled.IsNull() && !plan.TextMessagingEnabled.IsUnknown() {
+			if !plan.TextMessagingEnabled.IsUnknown() {
+				sp.TextMessagingEnabled = plan.TextMessagingEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.ThemeSelectionEnabled.IsNull() && !plan.ThemeSelectionEnabled.IsUnknown() {
+			if !plan.ThemeSelectionEnabled.IsUnknown() {
+				sp.ThemeSelectionEnabled = plan.ThemeSelectionEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.UMIntegrationEnabled.IsNull() && !plan.UMIntegrationEnabled.IsUnknown() {
+			if !plan.UMIntegrationEnabled.IsUnknown() {
+				sp.UMIntegrationEnabled = plan.UMIntegrationEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.UseGB18030.IsNull() && !plan.UseGB18030.IsUnknown() {
+			if !plan.UseGB18030.IsUnknown() {
+				sp.UseGB18030 = plan.UseGB18030.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.UseISO885915.IsNull() && !plan.UseISO885915.IsUnknown() {
+			if !plan.UseISO885915.IsUnknown() {
+				sp.UseISO885915 = plan.UseISO885915.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.UserVoiceEnabled.IsNull() && !plan.UserVoiceEnabled.IsUnknown() {
+			if !plan.UserVoiceEnabled.IsUnknown() {
+				sp.UserVoiceEnabled = plan.UserVoiceEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.WSSAccessOnPrivateComputersEnabled.IsNull() && !plan.WSSAccessOnPrivateComputersEnabled.IsUnknown() {
+			if !plan.WSSAccessOnPrivateComputersEnabled.IsUnknown() {
+				sp.WSSAccessOnPrivateComputersEnabled = plan.WSSAccessOnPrivateComputersEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.WSSAccessOnPublicComputersEnabled.IsNull() && !plan.WSSAccessOnPublicComputersEnabled.IsUnknown() {
+			if !plan.WSSAccessOnPublicComputersEnabled.IsUnknown() {
+				sp.WSSAccessOnPublicComputersEnabled = plan.WSSAccessOnPublicComputersEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.WacEditingEnabled.IsNull() && !plan.WacEditingEnabled.IsUnknown() {
+			if !plan.WacEditingEnabled.IsUnknown() {
+				sp.WacEditingEnabled = plan.WacEditingEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.WacExternalServicesEnabled.IsNull() && !plan.WacExternalServicesEnabled.IsUnknown() {
+			if !plan.WacExternalServicesEnabled.IsUnknown() {
+				sp.WacExternalServicesEnabled = plan.WacExternalServicesEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.WacOMEXEnabled.IsNull() && !plan.WacOMEXEnabled.IsUnknown() {
+			if !plan.WacOMEXEnabled.IsUnknown() {
+				sp.WacOMEXEnabled = plan.WacOMEXEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.WacViewingOnPrivateComputersEnabled.IsNull() && !plan.WacViewingOnPrivateComputersEnabled.IsUnknown() {
+			if !plan.WacViewingOnPrivateComputersEnabled.IsUnknown() {
+				sp.WacViewingOnPrivateComputersEnabled = plan.WacViewingOnPrivateComputersEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.WacViewingOnPublicComputersEnabled.IsNull() && !plan.WacViewingOnPublicComputersEnabled.IsUnknown() {
+			if !plan.WacViewingOnPublicComputersEnabled.IsUnknown() {
+				sp.WacViewingOnPublicComputersEnabled = plan.WacViewingOnPublicComputersEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.WeatherEnabled.IsNull() && !plan.WeatherEnabled.IsUnknown() {
+			if !plan.WeatherEnabled.IsUnknown() {
+				sp.WeatherEnabled = plan.WeatherEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if config.WebPartsFrameOptionsType.ValueString() != "" && !plan.WebPartsFrameOptionsType.IsUnknown() {
+			if v := objectParam(plan.WebPartsFrameOptionsType.ValueString()); v != nil {
+				sp.WebPartsFrameOptionsType = v
+				followUp = true
+			}
+		}
+		switch {
+		case fd.HasError():
+			for _, d := range fd.Errors() {
+				resp.Diagnostics.AddWarning("Set-OwaMailboxPolicy after New-OwaMailboxPolicy not sent", "The object was created, but a setting that only Set-OwaMailboxPolicy accepts could not be converted, so none of them was applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update. Error: "+d.Summary()+": "+d.Detail())
+			}
+		case !followUp:
+		case ident == "":
+			resp.Diagnostics.AddWarning("Set-OwaMailboxPolicy after New-OwaMailboxPolicy not sent", "New-OwaMailboxPolicy returned no identity, so the settings that only Set-OwaMailboxPolicy accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update.")
+		default:
+			followedUp = true
+			if _, err := resourcex.RetryWriteCall(ctx, consistency.Config{}, r.client.EXO.SetOwaMailboxPolicy, sp, isNotFound); err != nil {
+				resp.Diagnostics.AddWarning("Set-OwaMailboxPolicy after New-OwaMailboxPolicy failed", "The object was created, but its settings that only Set-OwaMailboxPolicy accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update. Error: "+err.Error())
+			} else {
+				reflected = reconcile.ReflectsFields(sent, getString)
+				if !cfg.AccountTransferEnabled.IsUnknown() && !cfg.AccountTransferEnabled.IsNull() {
+					prev, want := reflected, cfg.AccountTransferEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["AccountTransferEnabled"] == nil || getBool(obj, "AccountTransferEnabled") == want)
+					}
+				}
+				if !cfg.ActiveSyncIntegrationEnabled.IsUnknown() && !cfg.ActiveSyncIntegrationEnabled.IsNull() {
+					prev, want := reflected, cfg.ActiveSyncIntegrationEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["ActiveSyncIntegrationEnabled"] == nil || getBool(obj, "ActiveSyncIntegrationEnabled") == want)
+					}
+				}
+				if !cfg.AdditionalAccountsEnabled.IsUnknown() && !cfg.AdditionalAccountsEnabled.IsNull() {
+					prev, want := reflected, cfg.AdditionalAccountsEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["AdditionalAccountsEnabled"] == nil || getBool(obj, "AdditionalAccountsEnabled") == want)
+					}
+				}
+				if !cfg.AdditionalStorageProvidersAvailable.IsUnknown() && !cfg.AdditionalStorageProvidersAvailable.IsNull() {
+					prev, want := reflected, cfg.AdditionalStorageProvidersAvailable.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["AdditionalStorageProvidersAvailable"] == nil || getBool(obj, "AdditionalStorageProvidersAvailable") == want)
+					}
+				}
+				if !cfg.AllAddressListsEnabled.IsUnknown() && !cfg.AllAddressListsEnabled.IsNull() {
+					prev, want := reflected, cfg.AllAddressListsEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["AllAddressListsEnabled"] == nil || getBool(obj, "AllAddressListsEnabled") == want)
+					}
+				}
+				if !cfg.AllowCopyContactsToDeviceAddressBook.IsUnknown() && !cfg.AllowCopyContactsToDeviceAddressBook.IsNull() {
+					prev, want := reflected, cfg.AllowCopyContactsToDeviceAddressBook.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["AllowCopyContactsToDeviceAddressBook"] == nil || getBool(obj, "AllowCopyContactsToDeviceAddressBook") == want)
+					}
+				}
+				if !cfg.AttachmentsOfflineEnabledWin.IsUnknown() && !cfg.AttachmentsOfflineEnabledWin.IsNull() {
+					prev, want := reflected, cfg.AttachmentsOfflineEnabledWin.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["AttachmentsOfflineEnabledWin"] == nil || getBool(obj, "AttachmentsOfflineEnabledWin") == want)
+					}
+				}
+				if !cfg.BizBarEnabled.IsUnknown() && !cfg.BizBarEnabled.IsNull() {
+					prev, want := reflected, cfg.BizBarEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["BizBarEnabled"] == nil || getBool(obj, "BizBarEnabled") == want)
+					}
+				}
+				if !cfg.BookingsMailboxCreationEnabled.IsUnknown() && !cfg.BookingsMailboxCreationEnabled.IsNull() {
+					prev, want := reflected, cfg.BookingsMailboxCreationEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["BookingsMailboxCreationEnabled"] == nil || getBool(obj, "BookingsMailboxCreationEnabled") == want)
+					}
+				}
+				if !cfg.CalendarEnabled.IsUnknown() && !cfg.CalendarEnabled.IsNull() {
+					prev, want := reflected, cfg.CalendarEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["CalendarEnabled"] == nil || getBool(obj, "CalendarEnabled") == want)
+					}
+				}
+				if !cfg.ChangePasswordEnabled.IsUnknown() && !cfg.ChangePasswordEnabled.IsNull() {
+					prev, want := reflected, cfg.ChangePasswordEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["ChangePasswordEnabled"] == nil || getBool(obj, "ChangePasswordEnabled") == want)
+					}
+				}
+				if !cfg.ChangeSettingsAccountEnabled.IsUnknown() && !cfg.ChangeSettingsAccountEnabled.IsNull() {
+					prev, want := reflected, cfg.ChangeSettingsAccountEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["ChangeSettingsAccountEnabled"] == nil || getBool(obj, "ChangeSettingsAccountEnabled") == want)
+					}
+				}
+				if !cfg.ClassicAttachmentsEnabled.IsUnknown() && !cfg.ClassicAttachmentsEnabled.IsNull() {
+					prev, want := reflected, cfg.ClassicAttachmentsEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["ClassicAttachmentsEnabled"] == nil || getBool(obj, "ClassicAttachmentsEnabled") == want)
+					}
+				}
+				if !cfg.ContactsEnabled.IsUnknown() && !cfg.ContactsEnabled.IsNull() {
+					prev, want := reflected, cfg.ContactsEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["ContactsEnabled"] == nil || getBool(obj, "ContactsEnabled") == want)
+					}
+				}
+				if !cfg.DefaultClientLanguage.IsUnknown() && !cfg.DefaultClientLanguage.IsNull() {
+					prev, want := reflected, cfg.DefaultClientLanguage.ValueInt64()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["DefaultClientLanguage"] == nil || getInt(obj, "DefaultClientLanguage") == want)
+					}
+				}
+				if !cfg.DelegateAccessEnabled.IsUnknown() && !cfg.DelegateAccessEnabled.IsNull() {
+					prev, want := reflected, cfg.DelegateAccessEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["DelegateAccessEnabled"] == nil || getBool(obj, "DelegateAccessEnabled") == want)
+					}
+				}
+				if !cfg.DirectFileAccessOnPrivateComputersEnabled.IsUnknown() && !cfg.DirectFileAccessOnPrivateComputersEnabled.IsNull() {
+					prev, want := reflected, cfg.DirectFileAccessOnPrivateComputersEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["DirectFileAccessOnPrivateComputersEnabled"] == nil || getBool(obj, "DirectFileAccessOnPrivateComputersEnabled") == want)
+					}
+				}
+				if !cfg.DirectFileAccessOnPublicComputersEnabled.IsUnknown() && !cfg.DirectFileAccessOnPublicComputersEnabled.IsNull() {
+					prev, want := reflected, cfg.DirectFileAccessOnPublicComputersEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["DirectFileAccessOnPublicComputersEnabled"] == nil || getBool(obj, "DirectFileAccessOnPublicComputersEnabled") == want)
+					}
+				}
+				if !cfg.DisableFacebook.IsUnknown() && !cfg.DisableFacebook.IsNull() {
+					prev, want := reflected, cfg.DisableFacebook.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["DisableFacebook"] == nil || getBool(obj, "DisableFacebook") == want)
+					}
+				}
+				if !cfg.DisplayPhotosEnabled.IsUnknown() && !cfg.DisplayPhotosEnabled.IsNull() {
+					prev, want := reflected, cfg.DisplayPhotosEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["DisplayPhotosEnabled"] == nil || getBool(obj, "DisplayPhotosEnabled") == want)
+					}
+				}
+				if !cfg.EmptyStateEnabled.IsUnknown() && !cfg.EmptyStateEnabled.IsNull() {
+					prev, want := reflected, cfg.EmptyStateEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["EmptyStateEnabled"] == nil || getBool(obj, "EmptyStateEnabled") == want)
+					}
+				}
+				if !cfg.ExplicitLogonEnabled.IsUnknown() && !cfg.ExplicitLogonEnabled.IsNull() {
+					prev, want := reflected, cfg.ExplicitLogonEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["ExplicitLogonEnabled"] == nil || getBool(obj, "ExplicitLogonEnabled") == want)
+					}
+				}
+				if !cfg.ExternalImageProxyEnabled.IsUnknown() && !cfg.ExternalImageProxyEnabled.IsNull() {
+					prev, want := reflected, cfg.ExternalImageProxyEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["ExternalImageProxyEnabled"] == nil || getBool(obj, "ExternalImageProxyEnabled") == want)
+					}
+				}
+				if !cfg.FeedbackEnabled.IsUnknown() && !cfg.FeedbackEnabled.IsNull() {
+					prev, want := reflected, cfg.FeedbackEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["FeedbackEnabled"] == nil || getBool(obj, "FeedbackEnabled") == want)
+					}
+				}
+				if !cfg.ForceSaveAttachmentFilteringEnabled.IsUnknown() && !cfg.ForceSaveAttachmentFilteringEnabled.IsNull() {
+					prev, want := reflected, cfg.ForceSaveAttachmentFilteringEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["ForceSaveAttachmentFilteringEnabled"] == nil || getBool(obj, "ForceSaveAttachmentFilteringEnabled") == want)
+					}
+				}
+				if !cfg.ForceWacViewingFirstOnPrivateComputers.IsUnknown() && !cfg.ForceWacViewingFirstOnPrivateComputers.IsNull() {
+					prev, want := reflected, cfg.ForceWacViewingFirstOnPrivateComputers.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["ForceWacViewingFirstOnPrivateComputers"] == nil || getBool(obj, "ForceWacViewingFirstOnPrivateComputers") == want)
+					}
+				}
+				if !cfg.ForceWacViewingFirstOnPublicComputers.IsUnknown() && !cfg.ForceWacViewingFirstOnPublicComputers.IsNull() {
+					prev, want := reflected, cfg.ForceWacViewingFirstOnPublicComputers.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["ForceWacViewingFirstOnPublicComputers"] == nil || getBool(obj, "ForceWacViewingFirstOnPublicComputers") == want)
+					}
+				}
+				if !cfg.FreCardsEnabled.IsUnknown() && !cfg.FreCardsEnabled.IsNull() {
+					prev, want := reflected, cfg.FreCardsEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["FreCardsEnabled"] == nil || getBool(obj, "FreCardsEnabled") == want)
+					}
+				}
+				if !cfg.GlobalAddressListEnabled.IsUnknown() && !cfg.GlobalAddressListEnabled.IsNull() {
+					prev, want := reflected, cfg.GlobalAddressListEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["GlobalAddressListEnabled"] == nil || getBool(obj, "GlobalAddressListEnabled") == want)
+					}
+				}
+				if !cfg.GroupCreationEnabled.IsUnknown() && !cfg.GroupCreationEnabled.IsNull() {
+					prev, want := reflected, cfg.GroupCreationEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["GroupCreationEnabled"] == nil || getBool(obj, "GroupCreationEnabled") == want)
+					}
+				}
+				if !cfg.HideClassicOutlookToggleOut.IsUnknown() && !cfg.HideClassicOutlookToggleOut.IsNull() {
+					prev, want := reflected, cfg.HideClassicOutlookToggleOut.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["HideClassicOutlookToggleOut"] == nil || getBool(obj, "HideClassicOutlookToggleOut") == want)
+					}
+				}
+				if !cfg.IRMEnabled.IsUnknown() && !cfg.IRMEnabled.IsNull() {
+					prev, want := reflected, cfg.IRMEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["IRMEnabled"] == nil || getBool(obj, "IRMEnabled") == want)
+					}
+				}
+				if !cfg.InstantMessagingEnabled.IsUnknown() && !cfg.InstantMessagingEnabled.IsNull() {
+					prev, want := reflected, cfg.InstantMessagingEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["InstantMessagingEnabled"] == nil || getBool(obj, "InstantMessagingEnabled") == want)
+					}
+				}
+				if !cfg.InterestingCalendarsEnabled.IsUnknown() && !cfg.InterestingCalendarsEnabled.IsNull() {
+					prev, want := reflected, cfg.InterestingCalendarsEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["InterestingCalendarsEnabled"] == nil || getBool(obj, "InterestingCalendarsEnabled") == want)
+					}
+				}
+				if !cfg.ItemsToOtherAccountsEnabled.IsUnknown() && !cfg.ItemsToOtherAccountsEnabled.IsNull() {
+					prev, want := reflected, cfg.ItemsToOtherAccountsEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["ItemsToOtherAccountsEnabled"] == nil || getBool(obj, "ItemsToOtherAccountsEnabled") == want)
+					}
+				}
+				if !cfg.JournalEnabled.IsUnknown() && !cfg.JournalEnabled.IsNull() {
+					prev, want := reflected, cfg.JournalEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["JournalEnabled"] == nil || getBool(obj, "JournalEnabled") == want)
+					}
+				}
+				if !cfg.LinkedInEnabled.IsUnknown() && !cfg.LinkedInEnabled.IsNull() {
+					prev, want := reflected, cfg.LinkedInEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["LinkedInEnabled"] == nil || getBool(obj, "LinkedInEnabled") == want)
+					}
+				}
+				if !cfg.LocalEventsEnabled.IsUnknown() && !cfg.LocalEventsEnabled.IsNull() {
+					prev, want := reflected, cfg.LocalEventsEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["LocalEventsEnabled"] == nil || getBool(obj, "LocalEventsEnabled") == want)
+					}
+				}
+				if !cfg.LogonAndErrorLanguage.IsUnknown() && !cfg.LogonAndErrorLanguage.IsNull() {
+					prev, want := reflected, cfg.LogonAndErrorLanguage.ValueInt64()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["LogonAndErrorLanguage"] == nil || getInt(obj, "LogonAndErrorLanguage") == want)
+					}
+				}
+				if !cfg.MessagePreviewsDisabled.IsUnknown() && !cfg.MessagePreviewsDisabled.IsNull() {
+					prev, want := reflected, cfg.MessagePreviewsDisabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["MessagePreviewsDisabled"] == nil || getBool(obj, "MessagePreviewsDisabled") == want)
+					}
+				}
+				if !cfg.MonthlyUpdatesEnabled.IsUnknown() && !cfg.MonthlyUpdatesEnabled.IsNull() {
+					prev, want := reflected, cfg.MonthlyUpdatesEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["MonthlyUpdatesEnabled"] == nil || getBool(obj, "MonthlyUpdatesEnabled") == want)
+					}
+				}
+				if !cfg.NotesEnabled.IsUnknown() && !cfg.NotesEnabled.IsNull() {
+					prev, want := reflected, cfg.NotesEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["NotesEnabled"] == nil || getBool(obj, "NotesEnabled") == want)
+					}
+				}
+				if !cfg.NpsSurveysEnabled.IsUnknown() && !cfg.NpsSurveysEnabled.IsNull() {
+					prev, want := reflected, cfg.NpsSurveysEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["NpsSurveysEnabled"] == nil || getBool(obj, "NpsSurveysEnabled") == want)
+					}
+				}
+				if !cfg.OWALightEnabled.IsUnknown() && !cfg.OWALightEnabled.IsNull() {
+					prev, want := reflected, cfg.OWALightEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["OWALightEnabled"] == nil || getBool(obj, "OWALightEnabled") == want)
+					}
+				}
+				if !cfg.OfflineDaysOfEmailToSave.IsUnknown() && !cfg.OfflineDaysOfEmailToSave.IsNull() {
+					prev, want := reflected, cfg.OfflineDaysOfEmailToSave.ValueInt64()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["OfflineDaysOfEmailToSave"] == nil || getInt(obj, "OfflineDaysOfEmailToSave") == want)
+					}
+				}
+				if !cfg.OfflineDaysOfEmailToSaveSelectionEnabled.IsUnknown() && !cfg.OfflineDaysOfEmailToSaveSelectionEnabled.IsNull() {
+					prev, want := reflected, cfg.OfflineDaysOfEmailToSaveSelectionEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["OfflineDaysOfEmailToSaveSelectionEnabled"] == nil || getBool(obj, "OfflineDaysOfEmailToSaveSelectionEnabled") == want)
+					}
+				}
+				if !cfg.OfflineEnabledWeb.IsUnknown() && !cfg.OfflineEnabledWeb.IsNull() {
+					prev, want := reflected, cfg.OfflineEnabledWeb.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["OfflineEnabledWeb"] == nil || getBool(obj, "OfflineEnabledWeb") == want)
+					}
+				}
+				if !cfg.OfflineEnabledWin.IsUnknown() && !cfg.OfflineEnabledWin.IsNull() {
+					prev, want := reflected, cfg.OfflineEnabledWin.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["OfflineEnabledWin"] == nil || getBool(obj, "OfflineEnabledWin") == want)
+					}
+				}
+				if !cfg.OnSendAddinsEnabled.IsUnknown() && !cfg.OnSendAddinsEnabled.IsNull() {
+					prev, want := reflected, cfg.OnSendAddinsEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["OnSendAddinsEnabled"] == nil || getBool(obj, "OnSendAddinsEnabled") == want)
+					}
+				}
+				if !cfg.OneDriveAttachmentsEnabled.IsUnknown() && !cfg.OneDriveAttachmentsEnabled.IsNull() {
+					prev, want := reflected, cfg.OneDriveAttachmentsEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["OneDriveAttachmentsEnabled"] == nil || getBool(obj, "OneDriveAttachmentsEnabled") == want)
+					}
+				}
+				if !cfg.OneWinNativeOutlookEnabled.IsUnknown() && !cfg.OneWinNativeOutlookEnabled.IsNull() {
+					prev, want := reflected, cfg.OneWinNativeOutlookEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["OneWinNativeOutlookEnabled"] == nil || getBool(obj, "OneWinNativeOutlookEnabled") == want)
+					}
+				}
+				if !cfg.OrganizationEnabled.IsUnknown() && !cfg.OrganizationEnabled.IsNull() {
+					prev, want := reflected, cfg.OrganizationEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["OrganizationEnabled"] == nil || getBool(obj, "OrganizationEnabled") == want)
+					}
+				}
+				if !cfg.OutlookBetaToggleEnabled.IsUnknown() && !cfg.OutlookBetaToggleEnabled.IsNull() {
+					prev, want := reflected, cfg.OutlookBetaToggleEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["OutlookBetaToggleEnabled"] == nil || getBool(obj, "OutlookBetaToggleEnabled") == want)
+					}
+				}
+				if !cfg.PersonalAccountCalendarsEnabled.IsUnknown() && !cfg.PersonalAccountCalendarsEnabled.IsNull() {
+					prev, want := reflected, cfg.PersonalAccountCalendarsEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["PersonalAccountCalendarsEnabled"] == nil || getBool(obj, "PersonalAccountCalendarsEnabled") == want)
+					}
+				}
+				if !cfg.PersonalAccountsEnabled.IsUnknown() && !cfg.PersonalAccountsEnabled.IsNull() {
+					prev, want := reflected, cfg.PersonalAccountsEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["PersonalAccountsEnabled"] == nil || getBool(obj, "PersonalAccountsEnabled") == want)
+					}
+				}
+				if !cfg.PersonalBookingsDisabled.IsUnknown() && !cfg.PersonalBookingsDisabled.IsNull() {
+					prev, want := reflected, cfg.PersonalBookingsDisabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["PersonalBookingsDisabled"] == nil || getBool(obj, "PersonalBookingsDisabled") == want)
+					}
+				}
+				if !cfg.PhoneticSupportEnabled.IsUnknown() && !cfg.PhoneticSupportEnabled.IsNull() {
+					prev, want := reflected, cfg.PhoneticSupportEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["PhoneticSupportEnabled"] == nil || getBool(obj, "PhoneticSupportEnabled") == want)
+					}
+				}
+				if !cfg.PlacesEnabled.IsUnknown() && !cfg.PlacesEnabled.IsNull() {
+					prev, want := reflected, cfg.PlacesEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["PlacesEnabled"] == nil || getBool(obj, "PlacesEnabled") == want)
+					}
+				}
+				if !cfg.PremiumClientEnabled.IsUnknown() && !cfg.PremiumClientEnabled.IsNull() {
+					prev, want := reflected, cfg.PremiumClientEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["PremiumClientEnabled"] == nil || getBool(obj, "PremiumClientEnabled") == want)
+					}
+				}
+				if !cfg.PrintWithoutDownloadEnabled.IsUnknown() && !cfg.PrintWithoutDownloadEnabled.IsNull() {
+					prev, want := reflected, cfg.PrintWithoutDownloadEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["PrintWithoutDownloadEnabled"] == nil || getBool(obj, "PrintWithoutDownloadEnabled") == want)
+					}
+				}
+				if !cfg.ProjectMocaEnabled.IsUnknown() && !cfg.ProjectMocaEnabled.IsNull() {
+					prev, want := reflected, cfg.ProjectMocaEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["ProjectMocaEnabled"] == nil || getBool(obj, "ProjectMocaEnabled") == want)
+					}
+				}
+				if !cfg.PublicFoldersEnabled.IsUnknown() && !cfg.PublicFoldersEnabled.IsNull() {
+					prev, want := reflected, cfg.PublicFoldersEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["PublicFoldersEnabled"] == nil || getBool(obj, "PublicFoldersEnabled") == want)
+					}
+				}
+				if !cfg.RecoverDeletedItemsEnabled.IsUnknown() && !cfg.RecoverDeletedItemsEnabled.IsNull() {
+					prev, want := reflected, cfg.RecoverDeletedItemsEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["RecoverDeletedItemsEnabled"] == nil || getBool(obj, "RecoverDeletedItemsEnabled") == want)
+					}
+				}
+				if !cfg.ReferenceAttachmentsEnabled.IsUnknown() && !cfg.ReferenceAttachmentsEnabled.IsNull() {
+					prev, want := reflected, cfg.ReferenceAttachmentsEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["ReferenceAttachmentsEnabled"] == nil || getBool(obj, "ReferenceAttachmentsEnabled") == want)
+					}
+				}
+				if !cfg.RemindersAndNotificationsEnabled.IsUnknown() && !cfg.RemindersAndNotificationsEnabled.IsNull() {
+					prev, want := reflected, cfg.RemindersAndNotificationsEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["RemindersAndNotificationsEnabled"] == nil || getBool(obj, "RemindersAndNotificationsEnabled") == want)
+					}
+				}
+				if !cfg.ReportJunkEmailEnabled.IsUnknown() && !cfg.ReportJunkEmailEnabled.IsNull() {
+					prev, want := reflected, cfg.ReportJunkEmailEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["ReportJunkEmailEnabled"] == nil || getBool(obj, "ReportJunkEmailEnabled") == want)
+					}
+				}
+				if !cfg.RulesEnabled.IsUnknown() && !cfg.RulesEnabled.IsNull() {
+					prev, want := reflected, cfg.RulesEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["RulesEnabled"] == nil || getBool(obj, "RulesEnabled") == want)
+					}
+				}
+				if !cfg.SMimeSuppressNameChecksEnabled.IsUnknown() && !cfg.SMimeSuppressNameChecksEnabled.IsNull() {
+					prev, want := reflected, cfg.SMimeSuppressNameChecksEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["SMimeSuppressNameChecksEnabled"] == nil || getBool(obj, "SMimeSuppressNameChecksEnabled") == want)
+					}
+				}
+				if !cfg.SatisfactionEnabled.IsUnknown() && !cfg.SatisfactionEnabled.IsNull() {
+					prev, want := reflected, cfg.SatisfactionEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["SatisfactionEnabled"] == nil || getBool(obj, "SatisfactionEnabled") == want)
+					}
+				}
+				if !cfg.SaveAttachmentsToCloudEnabled.IsUnknown() && !cfg.SaveAttachmentsToCloudEnabled.IsNull() {
+					prev, want := reflected, cfg.SaveAttachmentsToCloudEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["SaveAttachmentsToCloudEnabled"] == nil || getBool(obj, "SaveAttachmentsToCloudEnabled") == want)
+					}
+				}
+				if !cfg.SearchFoldersEnabled.IsUnknown() && !cfg.SearchFoldersEnabled.IsNull() {
+					prev, want := reflected, cfg.SearchFoldersEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["SearchFoldersEnabled"] == nil || getBool(obj, "SearchFoldersEnabled") == want)
+					}
+				}
+				if !cfg.SetPhotoEnabled.IsUnknown() && !cfg.SetPhotoEnabled.IsNull() {
+					prev, want := reflected, cfg.SetPhotoEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["SetPhotoEnabled"] == nil || getBool(obj, "SetPhotoEnabled") == want)
+					}
+				}
+				if !cfg.ShowOnlineArchiveEnabled.IsUnknown() && !cfg.ShowOnlineArchiveEnabled.IsNull() {
+					prev, want := reflected, cfg.ShowOnlineArchiveEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["ShowOnlineArchiveEnabled"] == nil || getBool(obj, "ShowOnlineArchiveEnabled") == want)
+					}
+				}
+				if !cfg.SignaturesEnabled.IsUnknown() && !cfg.SignaturesEnabled.IsNull() {
+					prev, want := reflected, cfg.SignaturesEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["SignaturesEnabled"] == nil || getBool(obj, "SignaturesEnabled") == want)
+					}
+				}
+				if !cfg.SilverlightEnabled.IsUnknown() && !cfg.SilverlightEnabled.IsNull() {
+					prev, want := reflected, cfg.SilverlightEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["SilverlightEnabled"] == nil || getBool(obj, "SilverlightEnabled") == want)
+					}
+				}
+				if !cfg.SkipCreateUnifiedGroupCustomSharepointClassification.IsUnknown() && !cfg.SkipCreateUnifiedGroupCustomSharepointClassification.IsNull() {
+					prev, want := reflected, cfg.SkipCreateUnifiedGroupCustomSharepointClassification.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["SkipCreateUnifiedGroupCustomSharepointClassification"] == nil || getBool(obj, "SkipCreateUnifiedGroupCustomSharepointClassification") == want)
+					}
+				}
+				if !cfg.SpellCheckerEnabled.IsUnknown() && !cfg.SpellCheckerEnabled.IsNull() {
+					prev, want := reflected, cfg.SpellCheckerEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["SpellCheckerEnabled"] == nil || getBool(obj, "SpellCheckerEnabled") == want)
+					}
+				}
+				if !cfg.TasksEnabled.IsUnknown() && !cfg.TasksEnabled.IsNull() {
+					prev, want := reflected, cfg.TasksEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["TasksEnabled"] == nil || getBool(obj, "TasksEnabled") == want)
+					}
+				}
+				if !cfg.TeamsnapCalendarsEnabled.IsUnknown() && !cfg.TeamsnapCalendarsEnabled.IsNull() {
+					prev, want := reflected, cfg.TeamsnapCalendarsEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["TeamsnapCalendarsEnabled"] == nil || getBool(obj, "TeamsnapCalendarsEnabled") == want)
+					}
+				}
+				if !cfg.TextMessagingEnabled.IsUnknown() && !cfg.TextMessagingEnabled.IsNull() {
+					prev, want := reflected, cfg.TextMessagingEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["TextMessagingEnabled"] == nil || getBool(obj, "TextMessagingEnabled") == want)
+					}
+				}
+				if !cfg.ThemeSelectionEnabled.IsUnknown() && !cfg.ThemeSelectionEnabled.IsNull() {
+					prev, want := reflected, cfg.ThemeSelectionEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["ThemeSelectionEnabled"] == nil || getBool(obj, "ThemeSelectionEnabled") == want)
+					}
+				}
+				if !cfg.UMIntegrationEnabled.IsUnknown() && !cfg.UMIntegrationEnabled.IsNull() {
+					prev, want := reflected, cfg.UMIntegrationEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["UMIntegrationEnabled"] == nil || getBool(obj, "UMIntegrationEnabled") == want)
+					}
+				}
+				if !cfg.UseGB18030.IsUnknown() && !cfg.UseGB18030.IsNull() {
+					prev, want := reflected, cfg.UseGB18030.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["UseGB18030"] == nil || getBool(obj, "UseGB18030") == want)
+					}
+				}
+				if !cfg.UseISO885915.IsUnknown() && !cfg.UseISO885915.IsNull() {
+					prev, want := reflected, cfg.UseISO885915.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["UseISO885915"] == nil || getBool(obj, "UseISO885915") == want)
+					}
+				}
+				if !cfg.UserVoiceEnabled.IsUnknown() && !cfg.UserVoiceEnabled.IsNull() {
+					prev, want := reflected, cfg.UserVoiceEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["UserVoiceEnabled"] == nil || getBool(obj, "UserVoiceEnabled") == want)
+					}
+				}
+				if !cfg.WSSAccessOnPrivateComputersEnabled.IsUnknown() && !cfg.WSSAccessOnPrivateComputersEnabled.IsNull() {
+					prev, want := reflected, cfg.WSSAccessOnPrivateComputersEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["WSSAccessOnPrivateComputersEnabled"] == nil || getBool(obj, "WSSAccessOnPrivateComputersEnabled") == want)
+					}
+				}
+				if !cfg.WSSAccessOnPublicComputersEnabled.IsUnknown() && !cfg.WSSAccessOnPublicComputersEnabled.IsNull() {
+					prev, want := reflected, cfg.WSSAccessOnPublicComputersEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["WSSAccessOnPublicComputersEnabled"] == nil || getBool(obj, "WSSAccessOnPublicComputersEnabled") == want)
+					}
+				}
+				if !cfg.WacEditingEnabled.IsUnknown() && !cfg.WacEditingEnabled.IsNull() {
+					prev, want := reflected, cfg.WacEditingEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["WacEditingEnabled"] == nil || getBool(obj, "WacEditingEnabled") == want)
+					}
+				}
+				if !cfg.WacExternalServicesEnabled.IsUnknown() && !cfg.WacExternalServicesEnabled.IsNull() {
+					prev, want := reflected, cfg.WacExternalServicesEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["WacExternalServicesEnabled"] == nil || getBool(obj, "WacExternalServicesEnabled") == want)
+					}
+				}
+				if !cfg.WacOMEXEnabled.IsUnknown() && !cfg.WacOMEXEnabled.IsNull() {
+					prev, want := reflected, cfg.WacOMEXEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["WacOMEXEnabled"] == nil || getBool(obj, "WacOMEXEnabled") == want)
+					}
+				}
+				if !cfg.WacViewingOnPrivateComputersEnabled.IsUnknown() && !cfg.WacViewingOnPrivateComputersEnabled.IsNull() {
+					prev, want := reflected, cfg.WacViewingOnPrivateComputersEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["WacViewingOnPrivateComputersEnabled"] == nil || getBool(obj, "WacViewingOnPrivateComputersEnabled") == want)
+					}
+				}
+				if !cfg.WacViewingOnPublicComputersEnabled.IsUnknown() && !cfg.WacViewingOnPublicComputersEnabled.IsNull() {
+					prev, want := reflected, cfg.WacViewingOnPublicComputersEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["WacViewingOnPublicComputersEnabled"] == nil || getBool(obj, "WacViewingOnPublicComputersEnabled") == want)
+					}
+				}
+				if !cfg.WeatherEnabled.IsUnknown() && !cfg.WeatherEnabled.IsNull() {
+					prev, want := reflected, cfg.WeatherEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["WeatherEnabled"] == nil || getBool(obj, "WeatherEnabled") == want)
+					}
+				}
+			}
+		}
+	}
+	var rd diag.Diagnostics
+	if !r.refresh(ctx, ident, &plan, &rd, reflected) {
+		if rd.HasError() && (!followedUp || obj == nil) {
+			resp.Diagnostics.Append(rd...)
 			return
 		}
 		if obj == nil {
 			resp.Diagnostics.AddError("New-OwaMailboxPolicy returned no object", "the cmdlet did not return the created object and it could not be read back")
 			return
+		}
+		for _, d := range rd.Errors() {
+			resp.Diagnostics.AddWarning("Get-OwaMailboxPolicy after Set-OwaMailboxPolicy failed", "The object was created, but it could not be read back after Set-OwaMailboxPolicy. The state records what New-OwaMailboxPolicy returned and the configured values; the next plan reads the real ones. Error: "+d.Summary()+": "+d.Detail())
 		}
 		readOwaMailboxPolicy(ctx, obj, &plan)
 	}

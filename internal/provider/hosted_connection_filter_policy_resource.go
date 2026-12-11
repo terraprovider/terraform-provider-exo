@@ -124,13 +124,51 @@ func (r *hostedConnectionFilterPolicyResource) Create(ctx context.Context, req r
 	obj := firstObject(res.Value)
 	cfg := plan
 	ident := firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name"))
-	if !r.refresh(ctx, ident, &plan, &resp.Diagnostics, nil) {
-		if resp.Diagnostics.HasError() {
+	// Follow-up Set-HostedConnectionFilterPolicy, before the object is read back: the configured attributes
+	// that New-HostedConnectionFilterPolicy does not accept. The read below waits for what it wrote.
+	var reflected func(map[string]any) bool
+	followedUp := false
+	{
+		sp := exo.SetHostedConnectionFilterPolicyParams{}
+		sp.Identity = ident
+		followUp := false
+		if !config.MakeDefault.IsNull() && !plan.MakeDefault.IsUnknown() {
+			if !plan.MakeDefault.IsUnknown() {
+				sp.MakeDefault = plan.MakeDefault.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		switch {
+		case !followUp:
+		case ident == "":
+			resp.Diagnostics.AddWarning("Set-HostedConnectionFilterPolicy after New-HostedConnectionFilterPolicy not sent", "New-HostedConnectionFilterPolicy returned no identity, so the settings that only Set-HostedConnectionFilterPolicy accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update.")
+		default:
+			followedUp = true
+			if _, err := resourcex.RetryWriteCall(ctx, consistency.Config{}, r.client.EXO.SetHostedConnectionFilterPolicy, sp, isNotFound); err != nil {
+				resp.Diagnostics.AddWarning("Set-HostedConnectionFilterPolicy after New-HostedConnectionFilterPolicy failed", "The object was created, but its settings that only Set-HostedConnectionFilterPolicy accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update. Error: "+err.Error())
+			} else {
+				reflected = reconcile.ReflectsFields(map[string]types.String{}, getString)
+				if !cfg.MakeDefault.IsUnknown() && !cfg.MakeDefault.IsNull() {
+					prev, want := reflected, cfg.MakeDefault.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["MakeDefault"] == nil || getBool(obj, "MakeDefault") == want)
+					}
+				}
+			}
+		}
+	}
+	var rd diag.Diagnostics
+	if !r.refresh(ctx, ident, &plan, &rd, reflected) {
+		if rd.HasError() && (!followedUp || obj == nil) {
+			resp.Diagnostics.Append(rd...)
 			return
 		}
 		if obj == nil {
 			resp.Diagnostics.AddError("New-HostedConnectionFilterPolicy returned no object", "the cmdlet did not return the created object and it could not be read back")
 			return
+		}
+		for _, d := range rd.Errors() {
+			resp.Diagnostics.AddWarning("Get-HostedConnectionFilterPolicy after Set-HostedConnectionFilterPolicy failed", "The object was created, but it could not be read back after Set-HostedConnectionFilterPolicy. The state records what New-HostedConnectionFilterPolicy returned and the configured values; the next plan reads the real ones. Error: "+d.Summary()+": "+d.Detail())
 		}
 		readHostedConnectionFilterPolicy(ctx, obj, &plan)
 	}

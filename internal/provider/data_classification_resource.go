@@ -112,13 +112,51 @@ func (r *dataClassificationResource) Create(ctx context.Context, req resource.Cr
 	obj := firstObject(res.Value)
 	cfg := plan
 	ident := firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name"))
-	if !r.refresh(ctx, ident, &plan, &resp.Diagnostics, nil) {
-		if resp.Diagnostics.HasError() {
+	// Follow-up Set-DataClassification, before the object is read back: the configured attributes
+	// that New-DataClassification does not accept. The read below waits for what it wrote.
+	var reflected func(map[string]any) bool
+	followedUp := false
+	{
+		sp := exo.SetDataClassificationParams{}
+		sp.Identity = ident
+		followUp := false
+		if !config.IsDefault.IsNull() && !plan.IsDefault.IsUnknown() {
+			if !plan.IsDefault.IsUnknown() {
+				sp.IsDefault = plan.IsDefault.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		switch {
+		case !followUp:
+		case ident == "":
+			resp.Diagnostics.AddWarning("Set-DataClassification after New-DataClassification not sent", "New-DataClassification returned no identity, so the settings that only Set-DataClassification accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update.")
+		default:
+			followedUp = true
+			if _, err := resourcex.RetryWriteCall(ctx, consistency.Config{}, r.client.EXO.SetDataClassification, sp, isNotFound); err != nil {
+				resp.Diagnostics.AddWarning("Set-DataClassification after New-DataClassification failed", "The object was created, but its settings that only Set-DataClassification accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update. Error: "+err.Error())
+			} else {
+				reflected = reconcile.ReflectsFields(map[string]types.String{}, getString)
+				if !cfg.IsDefault.IsUnknown() && !cfg.IsDefault.IsNull() {
+					prev, want := reflected, cfg.IsDefault.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["IsDefault"] == nil || getBool(obj, "IsDefault") == want)
+					}
+				}
+			}
+		}
+	}
+	var rd diag.Diagnostics
+	if !r.refresh(ctx, ident, &plan, &rd, reflected) {
+		if rd.HasError() && (!followedUp || obj == nil) {
+			resp.Diagnostics.Append(rd...)
 			return
 		}
 		if obj == nil {
 			resp.Diagnostics.AddError("New-DataClassification returned no object", "the cmdlet did not return the created object and it could not be read back")
 			return
+		}
+		for _, d := range rd.Errors() {
+			resp.Diagnostics.AddWarning("Get-DataClassification after Set-DataClassification failed", "The object was created, but it could not be read back after Set-DataClassification. The state records what New-DataClassification returned and the configured values; the next plan reads the real ones. Error: "+d.Summary()+": "+d.Detail())
 		}
 		readDataClassification(ctx, obj, &plan)
 	}

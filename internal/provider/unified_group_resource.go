@@ -319,13 +319,325 @@ func (r *unifiedGroupResource) Create(ctx context.Context, req resource.CreateRe
 	obj := firstObject(res.Value)
 	cfg := plan
 	ident := firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name"))
-	if !r.refresh(ctx, ident, &plan, &resp.Diagnostics, nil) {
-		if resp.Diagnostics.HasError() {
+	// Follow-up Set-UnifiedGroup, before the object is read back: the configured attributes
+	// that New-UnifiedGroup does not accept. The read below waits for what it wrote.
+	var reflected func(map[string]any) bool
+	followedUp := false
+	{
+		sp := exo.SetUnifiedGroupParams{}
+		sp.Identity = ident
+		followUp := false
+		var fd diag.Diagnostics
+		sent := map[string]types.String{} // the strings sent, by read-back field
+		if !config.AcceptMessagesOnlyFromSendersOrMembers.IsNull() && !plan.AcceptMessagesOnlyFromSendersOrMembers.IsUnknown() {
+			if v := toStringSlice(ctx, plan.AcceptMessagesOnlyFromSendersOrMembers, &fd); len(v) > 0 {
+				sp.AcceptMessagesOnlyFromSendersOrMembers = append([]string{}, v...)
+				followUp = true
+			}
+		}
+		if config.AuditLogAgeLimit.ValueString() != "" && !plan.AuditLogAgeLimit.IsUnknown() {
+			if v := objectParam(plan.AuditLogAgeLimit.ValueString()); v != nil {
+				sp.AuditLogAgeLimit = v
+				followUp = true
+			}
+		}
+		if !config.CalendarMemberReadOnly.IsNull() && !plan.CalendarMemberReadOnly.IsUnknown() {
+			if !plan.CalendarMemberReadOnly.IsUnknown() {
+				sp.CalendarMemberReadOnly = plan.CalendarMemberReadOnly.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.ConnectorsEnabled.IsNull() && !plan.ConnectorsEnabled.IsUnknown() {
+			if !plan.ConnectorsEnabled.IsUnknown() {
+				sp.ConnectorsEnabled = plan.ConnectorsEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.CustomAttribute1.IsNull() && !plan.CustomAttribute1.IsUnknown() {
+			if v := plan.CustomAttribute1.ValueString(); v != "" {
+				sp.CustomAttribute1 = v
+				followUp = true
+				sent["CustomAttribute1"] = plan.CustomAttribute1
+			}
+		}
+		if !config.CustomAttribute10.IsNull() && !plan.CustomAttribute10.IsUnknown() {
+			if v := plan.CustomAttribute10.ValueString(); v != "" {
+				sp.CustomAttribute10 = v
+				followUp = true
+				sent["CustomAttribute10"] = plan.CustomAttribute10
+			}
+		}
+		if !config.CustomAttribute11.IsNull() && !plan.CustomAttribute11.IsUnknown() {
+			if v := plan.CustomAttribute11.ValueString(); v != "" {
+				sp.CustomAttribute11 = v
+				followUp = true
+				sent["CustomAttribute11"] = plan.CustomAttribute11
+			}
+		}
+		if !config.CustomAttribute12.IsNull() && !plan.CustomAttribute12.IsUnknown() {
+			if v := plan.CustomAttribute12.ValueString(); v != "" {
+				sp.CustomAttribute12 = v
+				followUp = true
+				sent["CustomAttribute12"] = plan.CustomAttribute12
+			}
+		}
+		if !config.CustomAttribute13.IsNull() && !plan.CustomAttribute13.IsUnknown() {
+			if v := plan.CustomAttribute13.ValueString(); v != "" {
+				sp.CustomAttribute13 = v
+				followUp = true
+				sent["CustomAttribute13"] = plan.CustomAttribute13
+			}
+		}
+		if !config.CustomAttribute14.IsNull() && !plan.CustomAttribute14.IsUnknown() {
+			if v := plan.CustomAttribute14.ValueString(); v != "" {
+				sp.CustomAttribute14 = v
+				followUp = true
+				sent["CustomAttribute14"] = plan.CustomAttribute14
+			}
+		}
+		if !config.CustomAttribute15.IsNull() && !plan.CustomAttribute15.IsUnknown() {
+			if v := plan.CustomAttribute15.ValueString(); v != "" {
+				sp.CustomAttribute15 = v
+				followUp = true
+				sent["CustomAttribute15"] = plan.CustomAttribute15
+			}
+		}
+		if !config.CustomAttribute2.IsNull() && !plan.CustomAttribute2.IsUnknown() {
+			if v := plan.CustomAttribute2.ValueString(); v != "" {
+				sp.CustomAttribute2 = v
+				followUp = true
+				sent["CustomAttribute2"] = plan.CustomAttribute2
+			}
+		}
+		if !config.CustomAttribute3.IsNull() && !plan.CustomAttribute3.IsUnknown() {
+			if v := plan.CustomAttribute3.ValueString(); v != "" {
+				sp.CustomAttribute3 = v
+				followUp = true
+				sent["CustomAttribute3"] = plan.CustomAttribute3
+			}
+		}
+		if !config.CustomAttribute4.IsNull() && !plan.CustomAttribute4.IsUnknown() {
+			if v := plan.CustomAttribute4.ValueString(); v != "" {
+				sp.CustomAttribute4 = v
+				followUp = true
+				sent["CustomAttribute4"] = plan.CustomAttribute4
+			}
+		}
+		if !config.CustomAttribute5.IsNull() && !plan.CustomAttribute5.IsUnknown() {
+			if v := plan.CustomAttribute5.ValueString(); v != "" {
+				sp.CustomAttribute5 = v
+				followUp = true
+				sent["CustomAttribute5"] = plan.CustomAttribute5
+			}
+		}
+		if !config.CustomAttribute6.IsNull() && !plan.CustomAttribute6.IsUnknown() {
+			if v := plan.CustomAttribute6.ValueString(); v != "" {
+				sp.CustomAttribute6 = v
+				followUp = true
+				sent["CustomAttribute6"] = plan.CustomAttribute6
+			}
+		}
+		if !config.CustomAttribute7.IsNull() && !plan.CustomAttribute7.IsUnknown() {
+			if v := plan.CustomAttribute7.ValueString(); v != "" {
+				sp.CustomAttribute7 = v
+				followUp = true
+				sent["CustomAttribute7"] = plan.CustomAttribute7
+			}
+		}
+		if !config.CustomAttribute8.IsNull() && !plan.CustomAttribute8.IsUnknown() {
+			if v := plan.CustomAttribute8.ValueString(); v != "" {
+				sp.CustomAttribute8 = v
+				followUp = true
+				sent["CustomAttribute8"] = plan.CustomAttribute8
+			}
+		}
+		if !config.CustomAttribute9.IsNull() && !plan.CustomAttribute9.IsUnknown() {
+			if v := plan.CustomAttribute9.ValueString(); v != "" {
+				sp.CustomAttribute9 = v
+				followUp = true
+				sent["CustomAttribute9"] = plan.CustomAttribute9
+			}
+		}
+		if !config.ExtensionCustomAttribute1.IsNull() && !plan.ExtensionCustomAttribute1.IsUnknown() {
+			if v := toStringSlice(ctx, plan.ExtensionCustomAttribute1, &fd); len(v) > 0 {
+				sp.ExtensionCustomAttribute1 = append([]string{}, v...)
+				followUp = true
+			}
+		}
+		if !config.ExtensionCustomAttribute2.IsNull() && !plan.ExtensionCustomAttribute2.IsUnknown() {
+			if v := toStringSlice(ctx, plan.ExtensionCustomAttribute2, &fd); len(v) > 0 {
+				sp.ExtensionCustomAttribute2 = append([]string{}, v...)
+				followUp = true
+			}
+		}
+		if !config.ExtensionCustomAttribute3.IsNull() && !plan.ExtensionCustomAttribute3.IsUnknown() {
+			if v := toStringSlice(ctx, plan.ExtensionCustomAttribute3, &fd); len(v) > 0 {
+				sp.ExtensionCustomAttribute3 = append([]string{}, v...)
+				followUp = true
+			}
+		}
+		if !config.ExtensionCustomAttribute4.IsNull() && !plan.ExtensionCustomAttribute4.IsUnknown() {
+			if v := toStringSlice(ctx, plan.ExtensionCustomAttribute4, &fd); len(v) > 0 {
+				sp.ExtensionCustomAttribute4 = append([]string{}, v...)
+				followUp = true
+			}
+		}
+		if !config.ExtensionCustomAttribute5.IsNull() && !plan.ExtensionCustomAttribute5.IsUnknown() {
+			if v := toStringSlice(ctx, plan.ExtensionCustomAttribute5, &fd); len(v) > 0 {
+				sp.ExtensionCustomAttribute5 = append([]string{}, v...)
+				followUp = true
+			}
+		}
+		if !config.ForceUpgrade.IsNull() && !plan.ForceUpgrade.IsUnknown() {
+			if !plan.ForceUpgrade.IsUnknown() {
+				sp.ForceUpgrade = plan.ForceUpgrade.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.GrantSendOnBehalfTo.IsNull() && !plan.GrantSendOnBehalfTo.IsUnknown() {
+			if v := toStringSlice(ctx, plan.GrantSendOnBehalfTo, &fd); len(v) > 0 {
+				sp.GrantSendOnBehalfTo = append([]string{}, v...)
+				followUp = true
+			}
+		}
+		if !config.HiddenFromAddressListsEnabled.IsNull() && !plan.HiddenFromAddressListsEnabled.IsUnknown() {
+			if !plan.HiddenFromAddressListsEnabled.IsUnknown() {
+				sp.HiddenFromAddressListsEnabled = plan.HiddenFromAddressListsEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.HiddenFromExchangeClientsEnabled.IsNull() && !plan.HiddenFromExchangeClientsEnabled.IsUnknown() {
+			if !plan.HiddenFromExchangeClientsEnabled.IsUnknown() {
+				sp.HiddenFromExchangeClientsEnabled = plan.HiddenFromExchangeClientsEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if config.InformationBarrierMode.ValueString() != "" && !plan.InformationBarrierMode.IsUnknown() {
+			if v := objectParam(plan.InformationBarrierMode.ValueString()); v != nil {
+				sp.InformationBarrierMode = v
+				followUp = true
+			}
+		}
+		if !config.MailTip.IsNull() && !plan.MailTip.IsUnknown() {
+			if v := plan.MailTip.ValueString(); v != "" {
+				sp.MailTip = v
+				followUp = true
+				sent["MailTip"] = plan.MailTip
+			}
+		}
+		if !config.MailTipTranslations.IsNull() && !plan.MailTipTranslations.IsUnknown() {
+			if v := toStringSlice(ctx, plan.MailTipTranslations, &fd); len(v) > 0 {
+				sp.MailTipTranslations = append([]string{}, v...)
+				followUp = true
+			}
+		}
+		if config.MaxReceiveSize.ValueString() != "" && !plan.MaxReceiveSize.IsUnknown() {
+			if v := objectParam(plan.MaxReceiveSize.ValueString()); v != nil {
+				sp.MaxReceiveSize = v
+				followUp = true
+			}
+		}
+		if config.MaxSendSize.ValueString() != "" && !plan.MaxSendSize.IsUnknown() {
+			if v := objectParam(plan.MaxSendSize.ValueString()); v != nil {
+				sp.MaxSendSize = v
+				followUp = true
+			}
+		}
+		if !config.ModeratedBy.IsNull() && !plan.ModeratedBy.IsUnknown() {
+			if v := toStringSlice(ctx, plan.ModeratedBy, &fd); len(v) > 0 {
+				sp.ModeratedBy = append([]string{}, v...)
+				followUp = true
+			}
+		}
+		if !config.ModerationEnabled.IsNull() && !plan.ModerationEnabled.IsUnknown() {
+			if !plan.ModerationEnabled.IsUnknown() {
+				sp.ModerationEnabled = plan.ModerationEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if !config.RejectMessagesFromSendersOrMembers.IsNull() && !plan.RejectMessagesFromSendersOrMembers.IsUnknown() {
+			if v := toStringSlice(ctx, plan.RejectMessagesFromSendersOrMembers, &fd); len(v) > 0 {
+				sp.RejectMessagesFromSendersOrMembers = append([]string{}, v...)
+				followUp = true
+			}
+		}
+		if !config.UnifiedGroupWelcomeMessageEnabled.IsNull() && !plan.UnifiedGroupWelcomeMessageEnabled.IsUnknown() {
+			if !plan.UnifiedGroupWelcomeMessageEnabled.IsUnknown() {
+				sp.UnifiedGroupWelcomeMessageEnabled = plan.UnifiedGroupWelcomeMessageEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		switch {
+		case fd.HasError():
+			for _, d := range fd.Errors() {
+				resp.Diagnostics.AddWarning("Set-UnifiedGroup after New-UnifiedGroup not sent", "The object was created, but a setting that only Set-UnifiedGroup accepts could not be converted, so none of them was applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update. Error: "+d.Summary()+": "+d.Detail())
+			}
+		case !followUp:
+		case ident == "":
+			resp.Diagnostics.AddWarning("Set-UnifiedGroup after New-UnifiedGroup not sent", "New-UnifiedGroup returned no identity, so the settings that only Set-UnifiedGroup accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update.")
+		default:
+			followedUp = true
+			if _, err := resourcex.RetryWriteCall(ctx, consistency.Config{}, r.client.EXO.SetUnifiedGroup, sp, isNotFound); err != nil {
+				resp.Diagnostics.AddWarning("Set-UnifiedGroup after New-UnifiedGroup failed", "The object was created, but its settings that only Set-UnifiedGroup accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update. Error: "+err.Error())
+			} else {
+				reflected = reconcile.ReflectsFields(sent, getString)
+				if !cfg.CalendarMemberReadOnly.IsUnknown() && !cfg.CalendarMemberReadOnly.IsNull() {
+					prev, want := reflected, cfg.CalendarMemberReadOnly.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["CalendarMemberReadOnly"] == nil || getBool(obj, "CalendarMemberReadOnly") == want)
+					}
+				}
+				if !cfg.ConnectorsEnabled.IsUnknown() && !cfg.ConnectorsEnabled.IsNull() {
+					prev, want := reflected, cfg.ConnectorsEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["ConnectorsEnabled"] == nil || getBool(obj, "ConnectorsEnabled") == want)
+					}
+				}
+				if !cfg.ForceUpgrade.IsUnknown() && !cfg.ForceUpgrade.IsNull() {
+					prev, want := reflected, cfg.ForceUpgrade.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["ForceUpgrade"] == nil || getBool(obj, "ForceUpgrade") == want)
+					}
+				}
+				if !cfg.HiddenFromAddressListsEnabled.IsUnknown() && !cfg.HiddenFromAddressListsEnabled.IsNull() {
+					prev, want := reflected, cfg.HiddenFromAddressListsEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["HiddenFromAddressListsEnabled"] == nil || getBool(obj, "HiddenFromAddressListsEnabled") == want)
+					}
+				}
+				if !cfg.HiddenFromExchangeClientsEnabled.IsUnknown() && !cfg.HiddenFromExchangeClientsEnabled.IsNull() {
+					prev, want := reflected, cfg.HiddenFromExchangeClientsEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["HiddenFromExchangeClientsEnabled"] == nil || getBool(obj, "HiddenFromExchangeClientsEnabled") == want)
+					}
+				}
+				if !cfg.ModerationEnabled.IsUnknown() && !cfg.ModerationEnabled.IsNull() {
+					prev, want := reflected, cfg.ModerationEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["ModerationEnabled"] == nil || getBool(obj, "ModerationEnabled") == want)
+					}
+				}
+				if !cfg.UnifiedGroupWelcomeMessageEnabled.IsUnknown() && !cfg.UnifiedGroupWelcomeMessageEnabled.IsNull() {
+					prev, want := reflected, cfg.UnifiedGroupWelcomeMessageEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["UnifiedGroupWelcomeMessageEnabled"] == nil || getBool(obj, "UnifiedGroupWelcomeMessageEnabled") == want)
+					}
+				}
+			}
+		}
+	}
+	var rd diag.Diagnostics
+	if !r.refresh(ctx, ident, &plan, &rd, reflected) {
+		if rd.HasError() && (!followedUp || obj == nil) {
+			resp.Diagnostics.Append(rd...)
 			return
 		}
 		if obj == nil {
 			resp.Diagnostics.AddError("New-UnifiedGroup returned no object", "the cmdlet did not return the created object and it could not be read back")
 			return
+		}
+		for _, d := range rd.Errors() {
+			resp.Diagnostics.AddWarning("Get-UnifiedGroup after Set-UnifiedGroup failed", "The object was created, but it could not be read back after Set-UnifiedGroup. The state records what New-UnifiedGroup returned and the configured values; the next plan reads the real ones. Error: "+d.Summary()+": "+d.Detail())
 		}
 		readUnifiedGroup(ctx, obj, &plan)
 	}

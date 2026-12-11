@@ -120,13 +120,57 @@ func (r *dkimSigningConfigResource) Create(ctx context.Context, req resource.Cre
 	obj := firstObject(res.Value)
 	cfg := plan
 	ident := firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name"))
-	if !r.refresh(ctx, ident, &plan, &resp.Diagnostics, nil) {
-		if resp.Diagnostics.HasError() {
+	// Follow-up Set-DkimSigningConfig, before the object is read back: the configured attributes
+	// that New-DkimSigningConfig does not accept. The read below waits for what it wrote.
+	var reflected func(map[string]any) bool
+	followedUp := false
+	{
+		sp := exo.SetDkimSigningConfigParams{}
+		sp.Identity = ident
+		followUp := false
+		writeOnly, failed := false, false
+		if !config.PublishTxtRecords.IsNull() && !plan.PublishTxtRecords.IsUnknown() {
+			writeOnly = true
+			if !plan.PublishTxtRecords.IsUnknown() {
+				sp.PublishTxtRecords = plan.PublishTxtRecords.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		switch {
+		case !followUp:
+		case ident == "":
+			resp.Diagnostics.AddWarning("Set-DkimSigningConfig after New-DkimSigningConfig not sent", "New-DkimSigningConfig returned no identity, so the settings that only Set-DkimSigningConfig accepts were not applied. The state records the configured values. The next plan reads the real ones, drops the recorded value of a write-only setting, which cannot be read, and shows the missing settings as an in-place update.")
+			failed = true
+		default:
+			followedUp = true
+			if _, err := resourcex.RetryWriteCall(ctx, consistency.Config{}, r.client.EXO.SetDkimSigningConfig, sp, isNotFound); err != nil {
+				resp.Diagnostics.AddWarning("Set-DkimSigningConfig after New-DkimSigningConfig failed", "The object was created, but its settings that only Set-DkimSigningConfig accepts were not applied. The state records the configured values. The next plan reads the real ones, drops the recorded value of a write-only setting, which cannot be read, and shows the missing settings as an in-place update. Error: "+err.Error())
+				failed = true
+			} else {
+				reflected = reconcile.ReflectsFields(map[string]types.String{}, getString)
+			}
+		}
+		if failed && writeOnly {
+			// Read never reads a write-only attribute, and the state must record the
+			// configured value, so no plan would send it again. The key makes the
+			// next Read drop the value from the state.
+			for _, d := range resp.Private.SetKey(ctx, "set_after_create_pending", []byte("true")) {
+				resp.Diagnostics.AddWarning(d.Summary(), d.Detail())
+			}
+		}
+	}
+	var rd diag.Diagnostics
+	if !r.refresh(ctx, ident, &plan, &rd, reflected) {
+		if rd.HasError() && (!followedUp || obj == nil) {
+			resp.Diagnostics.Append(rd...)
 			return
 		}
 		if obj == nil {
 			resp.Diagnostics.AddError("New-DkimSigningConfig returned no object", "the cmdlet did not return the created object and it could not be read back")
 			return
+		}
+		for _, d := range rd.Errors() {
+			resp.Diagnostics.AddWarning("Get-DkimSigningConfig after Set-DkimSigningConfig failed", "The object was created, but it could not be read back after Set-DkimSigningConfig. The state records what New-DkimSigningConfig returned and the configured values; the next plan reads the real ones. Error: "+d.Summary()+": "+d.Detail())
 		}
 		readDkimSigningConfig(ctx, obj, &plan)
 	}
@@ -148,6 +192,12 @@ func (r *dkimSigningConfigResource) Read(ctx context.Context, req resource.ReadR
 		return
 	}
 	r.reconcileRead(&prior, &state)
+	// A create whose follow-up Set-DkimSigningConfig did not go through recorded write-only
+	// values that were not applied. Drop them, so the next plan sends them.
+	if pending, _ := req.Private.GetKey(ctx, "set_after_create_pending"); len(pending) > 0 {
+		state.PublishTxtRecords = types.BoolNull()
+		resp.Diagnostics.Append(resp.Private.SetKey(ctx, "set_after_create_pending", nil)...)
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 

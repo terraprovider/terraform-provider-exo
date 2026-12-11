@@ -202,3 +202,89 @@ func TestMemberCollectionCreateField(t *testing.T) {
 		t.Errorf("Example UpdateSwitches = %v, want %v", ex.UpdateSwitches, wantSwitches)
 	}
 }
+
+// TestCreateFollowUpExclusions checks createFollowUpExclusions against the
+// catalog: an excluded noun has no follow-up, an excluded parameter is a
+// Set-only attribute of its resource that stays out of the follow-up, every
+// other Set-only attribute stays in, and no entry is stale.
+func TestCreateFollowUpExclusions(t *testing.T) {
+	cat, err := spec.EXO()
+	if err != nil {
+		t.Fatal(err)
+	}
+	byNoun := cat.ByNoun()
+	for noun, params := range createFollowUpExclusions {
+		r, ok, reason := buildResource(noun, byNoun[noun], byNoun)
+		if !ok {
+			t.Errorf("%s: no resource is generated (%s), so its exclusions are stale", noun, reason)
+			continue
+		}
+		setOnly := map[string]genframework.Attribute{}
+		for _, a := range r.Attributes {
+			if a.InUpdate && !a.InCreate {
+				setOnly[a.Field] = a
+			}
+		}
+		if len(setOnly) == 0 {
+			t.Errorf("%s: no Set-only attribute, so its exclusions are stale", noun)
+		}
+		for param, reason := range params {
+			if reason == "" {
+				t.Errorf("%s %s: an exclusion needs a reason", noun, param)
+			}
+		}
+		if _, whole := params[wholeNoun]; whole {
+			if r.SetAfterCreate || len(params) != 1 {
+				t.Errorf("%s: an excluded noun must have no follow-up and no entries per parameter", noun)
+			}
+			continue
+		}
+		if !r.SetAfterCreate {
+			t.Errorf("%s: only some parameters are excluded, the follow-up must stay on", noun)
+		}
+		for param := range params {
+			a, found := setOnly[exportName(param)]
+			if !found {
+				t.Errorf("%s -%s: not a Set-only attribute of the resource, so the exclusion is stale", noun, param)
+			} else if !a.SkipSetAfterCreate {
+				t.Errorf("%s -%s: not kept out of the follow-up", noun, param)
+			}
+		}
+		for field, a := range setOnly {
+			if excluded := params[field] != ""; a.SkipSetAfterCreate != excluded {
+				t.Errorf("%s %s: SkipSetAfterCreate = %v, want %v", noun, field, a.SkipSetAfterCreate, excluded)
+			}
+		}
+	}
+
+	// The cases the table exists for.
+	for noun, wantSkipped := range map[string][]string{
+		"RetentionPolicyTag":    {"Mailbox", "OptionalInMailbox"},
+		"MailboxRestoreRequest": {"RehomeRequest"},
+		"ReportSchedule":        {"ScheduleID"},
+	} {
+		r, _, _ := buildResource(noun, byNoun[noun], byNoun)
+		var got []string
+		for _, a := range r.Attributes {
+			if a.SkipSetAfterCreate {
+				got = append(got, a.Field)
+			}
+		}
+		if !reflect.DeepEqual(got, wantSkipped) {
+			t.Errorf("%s: attributes kept out of the follow-up = %v, want %v", noun, got, wantSkipped)
+		}
+	}
+	if r, _, _ := buildResource("MigrationBatch", byNoun["MigrationBatch"], byNoun); r.SetAfterCreate {
+		t.Error("MigrationBatch must have no create follow-up")
+	}
+	// A noun the table does not name keeps the follow-up for everything.
+	r, _, _ := buildResource("Mailbox", byNoun["Mailbox"], byNoun)
+	if !r.SetAfterCreate {
+		t.Error("Mailbox must have the create follow-up")
+	}
+	for _, a := range r.Attributes {
+		if a.SkipSetAfterCreate {
+			t.Errorf("Mailbox %s is kept out of the follow-up without an exclusion", a.Field)
+		}
+	}
+}

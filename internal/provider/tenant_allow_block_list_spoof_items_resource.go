@@ -107,13 +107,48 @@ func (r *tenantAllowBlockListSpoofItemsResource) Create(ctx context.Context, req
 	obj := firstObject(res.Value)
 	cfg := plan
 	ident := firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name"))
-	if !r.refresh(ctx, ident, &plan, &resp.Diagnostics, nil) {
-		if resp.Diagnostics.HasError() {
+	// Follow-up Set-TenantAllowBlockListSpoofItems, before the object is read back: the configured attributes
+	// that New-TenantAllowBlockListSpoofItems does not accept. The read below waits for what it wrote.
+	var reflected func(map[string]any) bool
+	followedUp := false
+	{
+		sp := exo.SetTenantAllowBlockListSpoofItemsParams{}
+		sp.Identity = ident
+		followUp := false
+		var fd diag.Diagnostics
+		if !config.Ids.IsNull() && !plan.Ids.IsUnknown() {
+			sp.Ids = append([]string{}, toStringSlice(ctx, plan.Ids, &fd)...)
+			followUp = true
+		}
+		switch {
+		case fd.HasError():
+			for _, d := range fd.Errors() {
+				resp.Diagnostics.AddWarning("Set-TenantAllowBlockListSpoofItems after New-TenantAllowBlockListSpoofItems not sent", "The object was created, but a setting that only Set-TenantAllowBlockListSpoofItems accepts could not be converted, so none of them was applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update. Error: "+d.Summary()+": "+d.Detail())
+			}
+		case !followUp:
+		case ident == "":
+			resp.Diagnostics.AddWarning("Set-TenantAllowBlockListSpoofItems after New-TenantAllowBlockListSpoofItems not sent", "New-TenantAllowBlockListSpoofItems returned no identity, so the settings that only Set-TenantAllowBlockListSpoofItems accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update.")
+		default:
+			followedUp = true
+			if _, err := resourcex.RetryWriteCall(ctx, consistency.Config{}, r.client.EXO.SetTenantAllowBlockListSpoofItems, sp, isNotFound); err != nil {
+				resp.Diagnostics.AddWarning("Set-TenantAllowBlockListSpoofItems after New-TenantAllowBlockListSpoofItems failed", "The object was created, but its settings that only Set-TenantAllowBlockListSpoofItems accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update. Error: "+err.Error())
+			} else {
+				reflected = reconcile.ReflectsFields(map[string]types.String{}, getString)
+			}
+		}
+	}
+	var rd diag.Diagnostics
+	if !r.refresh(ctx, ident, &plan, &rd, reflected) {
+		if rd.HasError() && (!followedUp || obj == nil) {
+			resp.Diagnostics.Append(rd...)
 			return
 		}
 		if obj == nil {
 			resp.Diagnostics.AddError("New-TenantAllowBlockListSpoofItems returned no object", "the cmdlet did not return the created object and it could not be read back")
 			return
+		}
+		for _, d := range rd.Errors() {
+			resp.Diagnostics.AddWarning("Get-TenantAllowBlockListSpoofItems after Set-TenantAllowBlockListSpoofItems failed", "The object was created, but it could not be read back after Set-TenantAllowBlockListSpoofItems. The state records what New-TenantAllowBlockListSpoofItems returned and the configured values; the next plan reads the real ones. Error: "+d.Summary()+": "+d.Detail())
 		}
 		readTenantAllowBlockListSpoofItems(ctx, obj, &plan)
 	}
