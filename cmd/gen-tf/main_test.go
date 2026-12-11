@@ -295,3 +295,36 @@ func TestCreateFollowUpExclusions(t *testing.T) {
 		}
 	}
 }
+
+// #58: Get-DistributionGroup returns neither Type nor CopyOwnerToMember, and
+// both force replacement, so a plain read replaced the group on every plan.
+func TestReadOverrideDistributionGroup(t *testing.T) {
+	var typ genframework.Attribute
+	readOverride("DistributionGroup", "Type", &typ)
+	if typ.StateField != "RecipientTypeDetails" || typ.WriteOnly {
+		t.Fatalf("Type: StateField=%q WriteOnly=%v, want read from RecipientTypeDetails", typ.StateField, typ.WriteOnly)
+	}
+	for details, want := range map[string]string{
+		"MailUniversalSecurityGroup":     "Security",
+		"MailUniversalDistributionGroup": "Distribution",
+		"RoomList":                       "Distribution",
+	} {
+		if got := typ.StateMap[details]; got != want {
+			t.Errorf("Type from %s = %q, want %q", details, got, want)
+		}
+	}
+	// New-only, never returned as configured: each forced replacement.
+	for _, name := range []string{"CopyOwnerToMember", "Notes", "OrganizationalUnit"} {
+		var a genframework.Attribute
+		readOverride("DistributionGroup", name, &a)
+		if !a.WriteOnly {
+			t.Errorf("DistributionGroup %s is not WriteOnly: its read would force replacement", name)
+		}
+	}
+	// Other nouns keep their plain read.
+	var other genframework.Attribute
+	readOverride("DynamicDistributionGroup", "Type", &other)
+	if other.StateField != "" || other.WriteOnly {
+		t.Errorf("DynamicDistributionGroup Type got an override: %+v", other)
+	}
+}

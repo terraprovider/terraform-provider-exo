@@ -30,6 +30,14 @@ func fakeDistributionGroup() func(string, map[string]any) []map[string]any {
 		switch cmdlet {
 		case "New-DistributionGroup":
 			members, _ = params["Members"].([]any)
+			// Like Exchange: no Type property, the kind of group is in
+			// RecipientTypeDetails (a group without -Type is a distribution group).
+			// With the hosting forest prefix, never as configured; no Notes at all.
+			obj["OrganizationalUnit"] = "eurprd01.prod.outlook.com/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.com"
+			obj["RecipientTypeDetails"] = "MailUniversalDistributionGroup"
+			if params["Type"] == "Security" {
+				obj["RecipientTypeDetails"] = "MailUniversalSecurityGroup"
+			}
 		case "Set-DistributionGroup":
 			for _, key := range []string{"DisplayName", "HiddenFromAddressListsEnabled"} {
 				if v, ok := params[key]; ok {
@@ -226,5 +234,39 @@ func TestGroupManagerErrorThroughTheClient(t *testing.T) {
 	}
 	if !isGroupManagerRequired(err) {
 		t.Error("isGroupManagerRequired does not recognise the manager error of the client")
+	}
+}
+
+// #58: type is read from RecipientTypeDetails and copy_owner_to_member keeps
+// its configured value, so a refresh no longer plans a replacement.
+func TestDistributionGroupReadKeepsTypeAndCopyOwner(t *testing.T) {
+	t.Parallel()
+	for _, typ := range []string{"Security", "Distribution"} {
+		c, _ := newFakeClient(t, fakeDistributionGroup())
+		r := &distributionGroupResource{client: c}
+		created := runCreate(t, r, map[string]attr.Value{
+			"name":                 types.StringValue("example-group"),
+			"type":                 types.StringValue(typ),
+			"copy_owner_to_member": types.BoolValue(true),
+			"notes":                types.StringValue("a note"),
+			"organizational_unit":  types.StringValue("contoso.onmicrosoft.com"),
+		})
+		if created.Diagnostics.HasError() {
+			t.Fatal(created.Diagnostics)
+		}
+		var prior distributionGroupModel
+		if d := created.State.Get(context.Background(), &prior); d.HasError() {
+			t.Fatal(d)
+		}
+		m := runRead(t, r, prior)
+		if m.Type.ValueString() != typ {
+			t.Errorf("%s: type after refresh = %v, want %q", typ, m.Type, typ)
+		}
+		if !m.CopyOwnerToMember.ValueBool() {
+			t.Errorf("%s: copy_owner_to_member after refresh = %v, want true", typ, m.CopyOwnerToMember)
+		}
+		if m.Notes.ValueString() != "a note" || m.OrganizationalUnit.ValueString() != "contoso.onmicrosoft.com" {
+			t.Errorf("%s: notes=%v organizational_unit=%v after refresh, want the configured values", typ, m.Notes, m.OrganizationalUnit)
+		}
 	}
 }
