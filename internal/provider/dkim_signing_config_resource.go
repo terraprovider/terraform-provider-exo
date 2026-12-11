@@ -251,12 +251,6 @@ func (r *dkimSigningConfigResource) Update(ctx context.Context, req resource.Upd
 			return prev(obj) && (obj["Enabled"] == nil || getBool(obj, "Enabled") == want)
 		}
 	}
-	if !cfg.PublishTxtRecords.IsUnknown() && !cfg.PublishTxtRecords.IsNull() && !cfg.PublishTxtRecords.Equal(state.PublishTxtRecords) {
-		prev, want := reflected, cfg.PublishTxtRecords.ValueBool()
-		reflected = func(obj map[string]any) bool {
-			return prev(obj) && (obj["PublishTxtRecords"] == nil || getBool(obj, "PublishTxtRecords") == want)
-		}
-	}
 	r.refresh(ctx, id, &plan, &resp.Diagnostics, reflected)
 	if !cfg.ID.IsUnknown() && !cfg.ID.IsNull() {
 		plan.ID = cfg.ID
