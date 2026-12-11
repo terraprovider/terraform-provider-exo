@@ -28,6 +28,10 @@ func TestIsGroupManagerRequired(t *testing.T) {
 		{"wrapped", fmt.Errorf("Set-DistributionGroup: %w", typed), true},
 		{"without an exception type, by its message", &adminapi.APIError{Status: 400, Code: "BadRequest", Message: message}, true},
 		{"as plain text", errors.New(groupManagerErrorText), true},
+		// App-only Set-DistributionGroup -ManagedBy on a group the app does not
+		// manage, verbatim from a tenant run.
+		{"the RecipientTaskException that names the switch", &adminapi.APIError{Status: 400, Code: "BadRequest", Type: "Microsoft.Exchange.Management.Tasks.RecipientTaskException", Message: `The executing user is not in the current organization. You can specify "BypassSecurityGroupManagerCheck" to "Set-DistributionGroup" in Exchange Powershell.`}, true},
+		{"another RecipientTaskException", &adminapi.APIError{Status: 400, Code: "BadRequest", Type: "Microsoft.Exchange.Management.Tasks.RecipientTaskException", Message: "The proxy address is already being used."}, false},
 		// The exception type decides when there is one.
 		{"another exception with a similar message", &adminapi.APIError{Status: 400, Type: "Microsoft.Exchange.Configuration.Tasks.TaskException", Message: message}, false},
 		{"not found", &adminapi.APIError{Status: 404, Code: "NotFound", Type: "Microsoft.Exchange.Configuration.Tasks.ManagementObjectNotFoundException", Message: "The operation couldn't be performed because object 'x' couldn't be found."}, false},
