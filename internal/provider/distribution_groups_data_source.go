@@ -125,6 +125,8 @@ func (d *distributionGroupListDataSource) Read(ctx context.Context, req datasour
 		var e distributionGroupModel
 		readDistributionGroup(ctx, obj, &e)
 		e.Identity = types.StringValue(firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name")))
+		e.CopyOwnerToMember = types.BoolNull()
+		e.Notes = types.StringNull()
 		e.Members = stringSetValue(ctx, nil)
 		data.Items = append(data.Items, e)
 	}

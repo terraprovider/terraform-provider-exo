@@ -56,10 +56,10 @@ func (r *dlpPolicyResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 			"description":   schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -Description parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 			"mode":          schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -Mode parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 			"name":          schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -Name parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
-			"parameters":    schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -Parameters parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()}},
+			"parameters":    schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -Parameters parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()}},
 			"state":         schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -State parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
-			"template":      schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -Template parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()}},
-			"template_data": schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -TemplateData parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()}},
+			"template":      schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -Template parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()}},
+			"template_data": schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -TemplateData parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()}},
 		},
 	}
 }

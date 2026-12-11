@@ -69,7 +69,7 @@ func (r *reportScheduleResource) Schema(_ context.Context, _ resource.SchemaRequ
 			"encryption_type":     schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -EncryptionType parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 			"expiry_date":         schema.StringAttribute{Required: true, Description: "Maps to the -ExpiryDate parameter."},
 			"include_dlp":         schema.BoolAttribute{Optional: true, Computed: true, Description: "Maps to the -IncludeDLP parameter.", PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()}},
-			"locale":              schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -Locale parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()}},
+			"locale":              schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -Locale parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()}},
 			"notification_email":  schema.StringAttribute{Required: true, Description: "Maps to the -NotificationEmail parameter."},
 			"recipient_address":   schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -RecipientAddress parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 			"report_frequency":    schema.StringAttribute{Required: true, Description: "Maps to the -ReportFrequency parameter."},

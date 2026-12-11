@@ -489,11 +489,45 @@ func generatedDataSources() []func() datasource.DataSource {
 }
 
 // replaceIfWriteOnlyRecorded forces replacement for a changed write-only
-// create-time value only when state records one. Nothing reads the value
-// back, so an empty state value (e.g. after import) says nothing about what
-// the object was created with; setting it then only records it.
+// create-time value only when it is configured and state records one. Nothing
+// reads the value back, so an empty state value (null or the zero value, e.g.
+// after import or from before the attribute was write-only) says nothing about
+// what the object was created with; setting it then only records it. An
+// unconfigured value is unknown here whenever anything else changes, and it
+// keeps its state value, so it never replaces. A configured non-zero value over
+// an unrecorded one is only recorded, not sent, so the plan warns about it.
 func replaceIfWriteOnlyRecorded(_ context.Context, req planmodifier.StringRequest, resp *stringplanmodifier.RequiresReplaceIfFuncResponse) {
-	resp.RequiresReplace = req.StateValue.ValueString() != ""
+	if req.ConfigValue.IsNull() {
+		return
+	}
+	if req.StateValue.ValueString() != "" {
+		resp.RequiresReplace = true
+		return
+	}
+	if req.PlanValue.ValueString() != "" {
+		resp.Diagnostics.AddAttributeWarning(req.Path, "Create-time value only recorded: "+req.Path.String(), "The state records no value for this create-time setting, for example after an import. This plan stores the configured value in the state but does not send it: the object takes it only when it is created. If the object does not have this value yet, recreate it with -replace.")
+	}
+}
+
+// replaceIfWriteOnlyRecordedBool forces replacement for a changed write-only
+// create-time switch only when it is configured and state records one. Nothing
+// reads the value back, so an empty state value (null or the zero value, e.g.
+// after import or from before the attribute was write-only) says nothing about
+// what the object was created with; setting it then only records it. An
+// unconfigured value is unknown here whenever anything else changes, and it
+// keeps its state value, so it never replaces. A configured non-zero value over
+// an unrecorded one is only recorded, not sent, so the plan warns about it.
+func replaceIfWriteOnlyRecordedBool(_ context.Context, req planmodifier.BoolRequest, resp *boolplanmodifier.RequiresReplaceIfFuncResponse) {
+	if req.ConfigValue.IsNull() {
+		return
+	}
+	if req.StateValue.ValueBool() {
+		resp.RequiresReplace = true
+		return
+	}
+	if req.PlanValue.ValueBool() {
+		resp.Diagnostics.AddAttributeWarning(req.Path, "Create-time value only recorded: "+req.Path.String(), "The state records no value for this create-time setting, for example after an import. This plan stores the configured value in the state but does not send it: the object takes it only when it is created. If the object does not have this value yet, recreate it with -replace.")
+	}
 }
 
 // failOnChangeBool fails the plan with msg when a configured value differs

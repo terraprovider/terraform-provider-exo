@@ -300,3 +300,43 @@ func TestDistributionGroupReadsRoomList(t *testing.T) {
 		t.Errorf("after refresh room_list=%v type=%v, want true and Distribution", m.RoomList, m.Type)
 	}
 }
+
+// organizational_unit is write-only for the resource, but the data sources
+// still return the API value (DataSourceReads), and the plural one sets the
+// never-read write-only attributes to typed nulls.
+func TestDistributionGroupDataSourcesReadOrganizationalUnit(t *testing.T) {
+	t.Parallel()
+	const ou = "eurprd01.prod.outlook.com/Microsoft Exchange Hosted Organizations/contoso.onmicrosoft.com"
+	respond := func(cmdlet string, _ map[string]any) []map[string]any {
+		if cmdlet != "Get-DistributionGroup" {
+			return nil
+		}
+		return []map[string]any{{
+			"Identity": "example-group", "Guid": "0a0e3a55-21c1-4a5b-9d0a-6f6d4f5b7c02", "Name": "example-group",
+			"RecipientTypeDetails": "MailUniversalSecurityGroup", "OrganizationalUnit": ou,
+		}}
+	}
+	c, _ := newFakeClient(t, respond)
+	ctx := context.Background()
+
+	var one distributionGroupModel
+	state := runDataSource(t, &distributionGroupDataSource{client: c}, map[string]attr.Value{"identity": types.StringValue("example-group")})
+	if d := state.Get(ctx, &one); d.HasError() {
+		t.Fatal(d)
+	}
+	if one.OrganizationalUnit.ValueString() != ou || one.Type.ValueString() != "Security" {
+		t.Errorf("data source: organizational_unit=%v type=%v, want the API value and Security", one.OrganizationalUnit, one.Type)
+	}
+
+	var list distributionGroupListModel
+	state = runDataSource(t, &distributionGroupListDataSource{client: c}, nil)
+	if d := state.Get(ctx, &list); d.HasError() {
+		t.Fatal(d)
+	}
+	if len(list.Items) != 1 || list.Items[0].OrganizationalUnit.ValueString() != ou {
+		t.Fatalf("list data source: %+v, want one group with the API organizational_unit", list.Items)
+	}
+	if e := list.Items[0]; !e.Notes.IsNull() || !e.CopyOwnerToMember.IsNull() {
+		t.Errorf("list data source: notes=%v copy_owner_to_member=%v, want null (never read)", e.Notes, e.CopyOwnerToMember)
+	}
+}

@@ -117,7 +117,7 @@ func (r *distributionGroupResource) Schema(_ context.Context, _ resource.SchemaR
 			"bcc_blocked": schema.BoolAttribute{Optional: true, Computed: true, Description: "Maps to the -BccBlocked parameter.", PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()}},
 			"bypass_moderation_from_senders_or_members": schema.SetAttribute{ElementType: types.StringType, Optional: true, Computed: true, Description: "Maps to the -BypassModerationFromSendersOrMembers parameter.", PlanModifiers: []planmodifier.Set{setplanmodifier.UseStateForUnknown()}},
 			"bypass_nested_moderation_enabled":          schema.BoolAttribute{Optional: true, Computed: true, Description: "Maps to the -BypassNestedModerationEnabled parameter.", PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()}},
-			"copy_owner_to_member":                      schema.BoolAttribute{Optional: true, Computed: true, Description: "Maps to the -CopyOwnerToMember parameter.", PlanModifiers: []planmodifier.Bool{boolplanmodifier.RequiresReplace(), boolplanmodifier.UseStateForUnknown()}},
+			"copy_owner_to_member":                      schema.BoolAttribute{Optional: true, Computed: true, Description: "Maps to the -CopyOwnerToMember parameter.", PlanModifiers: []planmodifier.Bool{boolplanmodifier.RequiresReplaceIf(replaceIfWriteOnlyRecordedBool, "Changing it forces replacement, unless state records no value (e.g. after import).", "Changing it forces replacement, unless state records no value (e.g. after import)."), boolplanmodifier.UseStateForUnknown()}},
 			"custom_attribute1":                         schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -CustomAttribute1 parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 			"custom_attribute10":                        schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -CustomAttribute10 parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 			"custom_attribute11":                        schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -CustomAttribute11 parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
@@ -168,7 +168,7 @@ func (r *distributionGroupResource) Schema(_ context.Context, _ resource.SchemaR
 			"send_moderation_notifications":             schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -SendModerationNotifications parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 			"send_oof_message_to_originator_enabled":    schema.BoolAttribute{Optional: true, Computed: true, Description: "Maps to the -SendOofMessageToOriginatorEnabled parameter.", PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()}},
 			"simple_display_name":                       schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -SimpleDisplayName parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
-			"type":                                      schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -Type parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()}},
+			"type":                                      schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -Type parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()}},
 			"update_member_count":                       schema.BoolAttribute{Optional: true, Computed: true, Description: "Maps to the -UpdateMemberCount parameter.", PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()}},
 			"windows_email_address":                     schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -WindowsEmailAddress parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 			"members":                                   schema.SetAttribute{ElementType: types.StringType, Optional: true, Computed: true, Description: "Members of the DistributionGroup, managed via Update-DistributionGroupMember.", PlanModifiers: []planmodifier.Set{setplanmodifier.UseStateForUnknown()}},
@@ -1324,6 +1324,7 @@ func readDistributionGroup(ctx context.Context, obj map[string]any, m *distribut
 	m.ModeratedBy = stringSetValue(ctx, getStringSlice(obj, "ModeratedBy"))
 	m.ModerationEnabled = types.BoolValue(getBool(obj, "ModerationEnabled"))
 	m.Name = types.StringValue(getString(obj, "Name"))
+	m.OrganizationalUnit = types.StringValue(getObjectJSON(obj, "OrganizationalUnit"))
 	m.PrimarySmtpAddress = types.StringValue(getObjectJSON(obj, "PrimarySmtpAddress"))
 	m.RejectMessagesFrom = stringSetValue(ctx, getStringSlice(obj, "RejectMessagesFrom"))
 	m.RejectMessagesFromDLMembers = stringSetValue(ctx, getStringSlice(obj, "RejectMessagesFromDLMembers"))
@@ -1394,7 +1395,7 @@ func (r *distributionGroupResource) reconcileState(cfg, read *distributionGroupM
 	if read.Notes.IsUnknown() {
 		read.Notes = types.StringNull()
 	}
-	read.OrganizationalUnit = reconcile.KeepStr(cfg.OrganizationalUnit, read.OrganizationalUnit)
+	read.OrganizationalUnit = cfg.OrganizationalUnit
 	if read.OrganizationalUnit.IsUnknown() {
 		read.OrganizationalUnit = types.StringNull()
 	}
@@ -1439,7 +1440,7 @@ func (r *distributionGroupResource) reconcileRead(prior, read *distributionGroup
 	read.MemberJoinRestriction = reconcile.KeepStrFold(prior.MemberJoinRestriction, read.MemberJoinRestriction)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)
 	read.Notes = reconcile.KeepStrFold(prior.Notes, read.Notes)
-	read.OrganizationalUnit = reconcile.KeepStrFold(prior.OrganizationalUnit, read.OrganizationalUnit)
+	read.OrganizationalUnit = prior.OrganizationalUnit
 	read.PrimarySmtpAddress = reconcile.KeepStrFold(prior.PrimarySmtpAddress, read.PrimarySmtpAddress)
 	read.SendModerationNotifications = reconcile.KeepStrFold(prior.SendModerationNotifications, read.SendModerationNotifications)
 	read.SimpleDisplayName = reconcile.KeepStrFold(prior.SimpleDisplayName, read.SimpleDisplayName)

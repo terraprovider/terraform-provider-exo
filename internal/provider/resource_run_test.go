@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -91,4 +92,32 @@ func stringSet(values ...string) types.Set {
 		elems[i] = types.StringValue(v)
 	}
 	return types.SetValueMust(types.StringType, elems)
+}
+
+// runDataSource runs d.Read for a configuration that sets exactly the
+// attributes in set (every other one null) and returns the resulting state.
+// It fails the test on an error diagnostic.
+func runDataSource(t *testing.T, d datasource.DataSource, set map[string]attr.Value) tfsdk.State {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	var sr datasource.SchemaResponse
+	d.Schema(ctx, datasource.SchemaRequest{}, &sr)
+	objType := sr.Schema.Type().TerraformType(ctx).(tftypes.Object)
+	null := map[string]tftypes.Value{}
+	for name, ty := range objType.AttributeTypes {
+		null[name] = tftypes.NewValue(ty, nil)
+	}
+	cfg := tfsdk.State{Schema: sr.Schema, Raw: tftypes.NewValue(objType, null)}
+	for name, value := range set {
+		if diags := cfg.SetAttribute(ctx, path.Root(name), value); diags.HasError() {
+			t.Fatal(diags)
+		}
+	}
+	resp := datasource.ReadResponse{State: tfsdk.State{Schema: sr.Schema, Raw: tftypes.NewValue(objType, nil)}}
+	d.Read(ctx, datasource.ReadRequest{Config: tfsdk.Config{Schema: sr.Schema, Raw: cfg.Raw}}, &resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatal(resp.Diagnostics)
+	}
+	return resp.State
 }
