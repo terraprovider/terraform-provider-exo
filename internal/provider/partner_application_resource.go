@@ -120,13 +120,48 @@ func (r *partnerApplicationResource) Create(ctx context.Context, req resource.Cr
 	obj := firstObject(res.Value)
 	cfg := plan
 	ident := firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name"))
-	if !r.refresh(ctx, ident, &plan, &resp.Diagnostics, nil) {
-		if resp.Diagnostics.HasError() {
+	// Follow-up Set-PartnerApplication, before the object is read back: the configured attributes
+	// that New-PartnerApplication does not accept. The read below waits for what it wrote.
+	var reflected func(map[string]any) bool
+	followedUp := false
+	{
+		sp := exo.SetPartnerApplicationParams{}
+		sp.Identity = ident
+		followUp := false
+		var fd diag.Diagnostics
+		if !config.ActAsPermissions.IsNull() && !plan.ActAsPermissions.IsUnknown() {
+			sp.ActAsPermissions = append([]string{}, toStringSlice(ctx, plan.ActAsPermissions, &fd)...)
+			followUp = true
+		}
+		switch {
+		case fd.HasError():
+			for _, d := range fd.Errors() {
+				resp.Diagnostics.AddWarning("Set-PartnerApplication after New-PartnerApplication not sent", "The object was created, but a setting that only Set-PartnerApplication accepts could not be converted, so none of them was applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update. Error: "+d.Summary()+": "+d.Detail())
+			}
+		case !followUp:
+		case ident == "":
+			resp.Diagnostics.AddWarning("Set-PartnerApplication after New-PartnerApplication not sent", "New-PartnerApplication returned no identity, so the settings that only Set-PartnerApplication accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update.")
+		default:
+			followedUp = true
+			if _, err := resourcex.RetryWriteCall(ctx, consistency.Config{}, r.client.EXO.SetPartnerApplication, sp, isNotFound); err != nil {
+				resp.Diagnostics.AddWarning("Set-PartnerApplication after New-PartnerApplication failed", "The object was created, but its settings that only Set-PartnerApplication accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update. Error: "+err.Error())
+			} else {
+				reflected = reconcile.ReflectsFields(map[string]types.String{}, getString)
+			}
+		}
+	}
+	var rd diag.Diagnostics
+	if !r.refresh(ctx, ident, &plan, &rd, reflected) {
+		if rd.HasError() && (!followedUp || obj == nil) {
+			resp.Diagnostics.Append(rd...)
 			return
 		}
 		if obj == nil {
 			resp.Diagnostics.AddError("New-PartnerApplication returned no object", "the cmdlet did not return the created object and it could not be read back")
 			return
+		}
+		for _, d := range rd.Errors() {
+			resp.Diagnostics.AddWarning("Get-PartnerApplication after Set-PartnerApplication failed", "The object was created, but it could not be read back after Set-PartnerApplication. The state records what New-PartnerApplication returned and the configured values; the next plan reads the real ones. Error: "+d.Summary()+": "+d.Detail())
 		}
 		readPartnerApplication(ctx, obj, &plan)
 	}

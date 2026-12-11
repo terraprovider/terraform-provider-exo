@@ -209,13 +209,45 @@ func (r *safeLinksPolicyResource) Create(ctx context.Context, req resource.Creat
 	obj := firstObject(res.Value)
 	cfg := plan
 	ident := firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name"))
-	if !r.refresh(ctx, ident, &plan, &resp.Diagnostics, nil) {
-		if resp.Diagnostics.HasError() {
+	// Follow-up Set-SafeLinksPolicy, before the object is read back: the configured attributes
+	// that New-SafeLinksPolicy does not accept. The read below waits for what it wrote.
+	var reflected func(map[string]any) bool
+	followedUp := false
+	{
+		sp := exo.SetSafeLinksPolicyParams{}
+		sp.Identity = ident
+		followUp := false
+		if config.LocalizedNotificationTextList.ValueString() != "" && !plan.LocalizedNotificationTextList.IsUnknown() {
+			if v := objectParam(plan.LocalizedNotificationTextList.ValueString()); v != nil {
+				sp.LocalizedNotificationTextList = v
+				followUp = true
+			}
+		}
+		switch {
+		case !followUp:
+		case ident == "":
+			resp.Diagnostics.AddWarning("Set-SafeLinksPolicy after New-SafeLinksPolicy not sent", "New-SafeLinksPolicy returned no identity, so the settings that only Set-SafeLinksPolicy accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update.")
+		default:
+			followedUp = true
+			if _, err := resourcex.RetryWriteCall(ctx, consistency.Config{}, r.client.EXO.SetSafeLinksPolicy, sp, isNotFound); err != nil {
+				resp.Diagnostics.AddWarning("Set-SafeLinksPolicy after New-SafeLinksPolicy failed", "The object was created, but its settings that only Set-SafeLinksPolicy accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update. Error: "+err.Error())
+			} else {
+				reflected = reconcile.ReflectsFields(map[string]types.String{}, getString)
+			}
+		}
+	}
+	var rd diag.Diagnostics
+	if !r.refresh(ctx, ident, &plan, &rd, reflected) {
+		if rd.HasError() && (!followedUp || obj == nil) {
+			resp.Diagnostics.Append(rd...)
 			return
 		}
 		if obj == nil {
 			resp.Diagnostics.AddError("New-SafeLinksPolicy returned no object", "the cmdlet did not return the created object and it could not be read back")
 			return
+		}
+		for _, d := range rd.Errors() {
+			resp.Diagnostics.AddWarning("Get-SafeLinksPolicy after Set-SafeLinksPolicy failed", "The object was created, but it could not be read back after Set-SafeLinksPolicy. The state records what New-SafeLinksPolicy returned and the configured values; the next plan reads the real ones. Error: "+d.Summary()+": "+d.Detail())
 		}
 		readSafeLinksPolicy(ctx, obj, &plan)
 	}

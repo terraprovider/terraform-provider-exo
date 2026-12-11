@@ -159,13 +159,51 @@ func (r *managementRoleAssignmentResource) Create(ctx context.Context, req resou
 	obj := firstObject(res.Value)
 	cfg := plan
 	ident := firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name"))
-	if !r.refresh(ctx, ident, &plan, &resp.Diagnostics, nil) {
-		if resp.Diagnostics.HasError() {
+	// Follow-up Set-ManagementRoleAssignment, before the object is read back: the configured attributes
+	// that New-ManagementRoleAssignment does not accept. The read below waits for what it wrote.
+	var reflected func(map[string]any) bool
+	followedUp := false
+	{
+		sp := exo.SetManagementRoleAssignmentParams{}
+		sp.Identity = ident
+		followUp := false
+		if !config.Enabled.IsNull() && !plan.Enabled.IsUnknown() {
+			if !plan.Enabled.IsUnknown() {
+				sp.Enabled = plan.Enabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		switch {
+		case !followUp:
+		case ident == "":
+			resp.Diagnostics.AddWarning("Set-ManagementRoleAssignment after New-ManagementRoleAssignment not sent", "New-ManagementRoleAssignment returned no identity, so the settings that only Set-ManagementRoleAssignment accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update.")
+		default:
+			followedUp = true
+			if _, err := resourcex.RetryWriteCall(ctx, consistency.Config{}, r.client.EXO.SetManagementRoleAssignment, sp, isNotFound); err != nil {
+				resp.Diagnostics.AddWarning("Set-ManagementRoleAssignment after New-ManagementRoleAssignment failed", "The object was created, but its settings that only Set-ManagementRoleAssignment accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update. Error: "+err.Error())
+			} else {
+				reflected = reconcile.ReflectsFields(map[string]types.String{}, getString)
+				if !cfg.Enabled.IsUnknown() && !cfg.Enabled.IsNull() {
+					prev, want := reflected, cfg.Enabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["Enabled"] == nil || getBool(obj, "Enabled") == want)
+					}
+				}
+			}
+		}
+	}
+	var rd diag.Diagnostics
+	if !r.refresh(ctx, ident, &plan, &rd, reflected) {
+		if rd.HasError() && (!followedUp || obj == nil) {
+			resp.Diagnostics.Append(rd...)
 			return
 		}
 		if obj == nil {
 			resp.Diagnostics.AddError("New-ManagementRoleAssignment returned no object", "the cmdlet did not return the created object and it could not be read back")
 			return
+		}
+		for _, d := range rd.Errors() {
+			resp.Diagnostics.AddWarning("Get-ManagementRoleAssignment after Set-ManagementRoleAssignment failed", "The object was created, but it could not be read back after Set-ManagementRoleAssignment. The state records what New-ManagementRoleAssignment returned and the configured values; the next plan reads the real ones. Error: "+d.Summary()+": "+d.Detail())
 		}
 		readManagementRoleAssignment(ctx, obj, &plan)
 	}

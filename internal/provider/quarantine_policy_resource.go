@@ -223,13 +223,51 @@ func (r *quarantinePolicyResource) Create(ctx context.Context, req resource.Crea
 	obj := firstObject(res.Value)
 	cfg := plan
 	ident := firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name"))
-	if !r.refresh(ctx, ident, &plan, &resp.Diagnostics, nil) {
-		if resp.Diagnostics.HasError() {
+	// Follow-up Set-QuarantinePolicy, before the object is read back: the configured attributes
+	// that New-QuarantinePolicy does not accept. The read below waits for what it wrote.
+	var reflected func(map[string]any) bool
+	followedUp := false
+	{
+		sp := exo.SetQuarantinePolicyParams{}
+		sp.Identity = ident
+		followUp := false
+		if !config.IgnoreDehydratedFlag.IsNull() && !plan.IgnoreDehydratedFlag.IsUnknown() {
+			if !plan.IgnoreDehydratedFlag.IsUnknown() {
+				sp.IgnoreDehydratedFlag = plan.IgnoreDehydratedFlag.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		switch {
+		case !followUp:
+		case ident == "":
+			resp.Diagnostics.AddWarning("Set-QuarantinePolicy after New-QuarantinePolicy not sent", "New-QuarantinePolicy returned no identity, so the settings that only Set-QuarantinePolicy accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update.")
+		default:
+			followedUp = true
+			if _, err := resourcex.RetryWriteCall(ctx, consistency.Config{}, r.client.EXO.SetQuarantinePolicy, sp, isNotFound); err != nil {
+				resp.Diagnostics.AddWarning("Set-QuarantinePolicy after New-QuarantinePolicy failed", "The object was created, but its settings that only Set-QuarantinePolicy accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update. Error: "+err.Error())
+			} else {
+				reflected = reconcile.ReflectsFields(map[string]types.String{}, getString)
+				if !cfg.IgnoreDehydratedFlag.IsUnknown() && !cfg.IgnoreDehydratedFlag.IsNull() {
+					prev, want := reflected, cfg.IgnoreDehydratedFlag.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["IgnoreDehydratedFlag"] == nil || getBool(obj, "IgnoreDehydratedFlag") == want)
+					}
+				}
+			}
+		}
+	}
+	var rd diag.Diagnostics
+	if !r.refresh(ctx, ident, &plan, &rd, reflected) {
+		if rd.HasError() && (!followedUp || obj == nil) {
+			resp.Diagnostics.Append(rd...)
 			return
 		}
 		if obj == nil {
 			resp.Diagnostics.AddError("New-QuarantinePolicy returned no object", "the cmdlet did not return the created object and it could not be read back")
 			return
+		}
+		for _, d := range rd.Errors() {
+			resp.Diagnostics.AddWarning("Get-QuarantinePolicy after Set-QuarantinePolicy failed", "The object was created, but it could not be read back after Set-QuarantinePolicy. The state records what New-QuarantinePolicy returned and the configured values; the next plan reads the real ones. Error: "+d.Summary()+": "+d.Detail())
 		}
 		readQuarantinePolicy(ctx, obj, &plan)
 	}

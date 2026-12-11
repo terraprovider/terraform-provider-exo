@@ -122,13 +122,68 @@ func (r *exoPhishSimOverrideRuleResource) Create(ctx context.Context, req resour
 	obj := firstObject(res.Value)
 	cfg := plan
 	ident := firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name"))
-	if !r.refresh(ctx, ident, &plan, &resp.Diagnostics, nil) {
-		if resp.Diagnostics.HasError() {
+	// Follow-up Set-ExoPhishSimOverrideRule, before the object is read back: the configured attributes
+	// that New-ExoPhishSimOverrideRule does not accept. The read below waits for what it wrote.
+	var reflected func(map[string]any) bool
+	followedUp := false
+	{
+		sp := exo.SetExoPhishSimOverrideRuleParams{}
+		sp.Identity = ident
+		followUp := false
+		var fd diag.Diagnostics
+		if !config.AddDomains.IsNull() && !plan.AddDomains.IsUnknown() {
+			if v := toStringSlice(ctx, plan.AddDomains, &fd); len(v) > 0 {
+				sp.AddDomains = append([]string{}, v...)
+				followUp = true
+			}
+		}
+		if !config.AddSenderIpRanges.IsNull() && !plan.AddSenderIpRanges.IsUnknown() {
+			if v := toStringSlice(ctx, plan.AddSenderIpRanges, &fd); len(v) > 0 {
+				sp.AddSenderIpRanges = append([]string{}, v...)
+				followUp = true
+			}
+		}
+		if !config.RemoveDomains.IsNull() && !plan.RemoveDomains.IsUnknown() {
+			if v := toStringSlice(ctx, plan.RemoveDomains, &fd); len(v) > 0 {
+				sp.RemoveDomains = append([]string{}, v...)
+				followUp = true
+			}
+		}
+		if !config.RemoveSenderIpRanges.IsNull() && !plan.RemoveSenderIpRanges.IsUnknown() {
+			if v := toStringSlice(ctx, plan.RemoveSenderIpRanges, &fd); len(v) > 0 {
+				sp.RemoveSenderIpRanges = append([]string{}, v...)
+				followUp = true
+			}
+		}
+		switch {
+		case fd.HasError():
+			for _, d := range fd.Errors() {
+				resp.Diagnostics.AddWarning("Set-ExoPhishSimOverrideRule after New-ExoPhishSimOverrideRule not sent", "The object was created, but a setting that only Set-ExoPhishSimOverrideRule accepts could not be converted, so none of them was applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update. Error: "+d.Summary()+": "+d.Detail())
+			}
+		case !followUp:
+		case ident == "":
+			resp.Diagnostics.AddWarning("Set-ExoPhishSimOverrideRule after New-ExoPhishSimOverrideRule not sent", "New-ExoPhishSimOverrideRule returned no identity, so the settings that only Set-ExoPhishSimOverrideRule accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update.")
+		default:
+			followedUp = true
+			if _, err := resourcex.RetryWriteCall(ctx, consistency.Config{}, r.client.EXO.SetExoPhishSimOverrideRule, sp, isNotFound); err != nil {
+				resp.Diagnostics.AddWarning("Set-ExoPhishSimOverrideRule after New-ExoPhishSimOverrideRule failed", "The object was created, but its settings that only Set-ExoPhishSimOverrideRule accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update. Error: "+err.Error())
+			} else {
+				reflected = reconcile.ReflectsFields(map[string]types.String{}, getString)
+			}
+		}
+	}
+	var rd diag.Diagnostics
+	if !r.refresh(ctx, ident, &plan, &rd, reflected) {
+		if rd.HasError() && (!followedUp || obj == nil) {
+			resp.Diagnostics.Append(rd...)
 			return
 		}
 		if obj == nil {
 			resp.Diagnostics.AddError("New-ExoPhishSimOverrideRule returned no object", "the cmdlet did not return the created object and it could not be read back")
 			return
+		}
+		for _, d := range rd.Errors() {
+			resp.Diagnostics.AddWarning("Get-ExoPhishSimOverrideRule after Set-ExoPhishSimOverrideRule failed", "The object was created, but it could not be read back after Set-ExoPhishSimOverrideRule. The state records what New-ExoPhishSimOverrideRule returned and the configured values; the next plan reads the real ones. Error: "+d.Summary()+": "+d.Detail())
 		}
 		readExoPhishSimOverrideRule(ctx, obj, &plan)
 	}

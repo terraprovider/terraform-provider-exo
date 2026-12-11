@@ -275,13 +275,90 @@ func (r *mailboxRestoreRequestResource) Create(ctx context.Context, req resource
 	obj := firstObject(res.Value)
 	cfg := plan
 	ident := firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name"))
-	if !r.refresh(ctx, ident, &plan, &resp.Diagnostics, nil) {
-		if resp.Diagnostics.HasError() {
+	// Follow-up Set-MailboxRestoreRequest, before the object is read back: the configured attributes
+	// that New-MailboxRestoreRequest does not accept. The read below waits for what it wrote.
+	var reflected func(map[string]any) bool
+	followedUp := false
+	{
+		sp := exo.SetMailboxRestoreRequestParams{}
+		sp.Identity = ident
+		followUp := false
+		var fd diag.Diagnostics
+		if !config.InternalFlags.IsNull() && !plan.InternalFlags.IsUnknown() {
+			sp.InternalFlags = append([]string{}, toStringSlice(ctx, plan.InternalFlags, &fd)...)
+			followUp = true
+		}
+		if config.Priority.ValueString() != "" && !plan.Priority.IsUnknown() {
+			if v := objectParam(plan.Priority.ValueString()); v != nil {
+				sp.Priority = v
+				followUp = true
+			}
+		}
+		if config.RequestExpiryInterval.ValueString() != "" && !plan.RequestExpiryInterval.IsUnknown() {
+			if v := objectParam(plan.RequestExpiryInterval.ValueString()); v != nil {
+				sp.RequestExpiryInterval = v
+				followUp = true
+			}
+		}
+		if !config.SkipInitialConnectionValidation.IsNull() && !plan.SkipInitialConnectionValidation.IsUnknown() {
+			if !plan.SkipInitialConnectionValidation.IsUnknown() {
+				sp.SkipInitialConnectionValidation = plan.SkipInitialConnectionValidation.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if config.SkippedItemApprovalTime.ValueString() != "" && !plan.SkippedItemApprovalTime.IsUnknown() {
+			if v := objectParam(plan.SkippedItemApprovalTime.ValueString()); v != nil {
+				sp.SkippedItemApprovalTime = v
+				followUp = true
+			}
+		}
+		if config.SourceWlmLevel.ValueString() != "" && !plan.SourceWlmLevel.IsUnknown() {
+			if v := objectParam(plan.SourceWlmLevel.ValueString()); v != nil {
+				sp.SourceWlmLevel = v
+				followUp = true
+			}
+		}
+		if config.TargetWlmLevel.ValueString() != "" && !plan.TargetWlmLevel.IsUnknown() {
+			if v := objectParam(plan.TargetWlmLevel.ValueString()); v != nil {
+				sp.TargetWlmLevel = v
+				followUp = true
+			}
+		}
+		switch {
+		case fd.HasError():
+			for _, d := range fd.Errors() {
+				resp.Diagnostics.AddWarning("Set-MailboxRestoreRequest after New-MailboxRestoreRequest not sent", "The object was created, but a setting that only Set-MailboxRestoreRequest accepts could not be converted, so none of them was applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update. Error: "+d.Summary()+": "+d.Detail())
+			}
+		case !followUp:
+		case ident == "":
+			resp.Diagnostics.AddWarning("Set-MailboxRestoreRequest after New-MailboxRestoreRequest not sent", "New-MailboxRestoreRequest returned no identity, so the settings that only Set-MailboxRestoreRequest accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update.")
+		default:
+			followedUp = true
+			if _, err := resourcex.RetryWriteCall(ctx, consistency.Config{}, r.client.EXO.SetMailboxRestoreRequest, sp, isNotFound); err != nil {
+				resp.Diagnostics.AddWarning("Set-MailboxRestoreRequest after New-MailboxRestoreRequest failed", "The object was created, but its settings that only Set-MailboxRestoreRequest accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update. Error: "+err.Error())
+			} else {
+				reflected = reconcile.ReflectsFields(map[string]types.String{}, getString)
+				if !cfg.SkipInitialConnectionValidation.IsUnknown() && !cfg.SkipInitialConnectionValidation.IsNull() {
+					prev, want := reflected, cfg.SkipInitialConnectionValidation.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["SkipInitialConnectionValidation"] == nil || getBool(obj, "SkipInitialConnectionValidation") == want)
+					}
+				}
+			}
+		}
+	}
+	var rd diag.Diagnostics
+	if !r.refresh(ctx, ident, &plan, &rd, reflected) {
+		if rd.HasError() && (!followedUp || obj == nil) {
+			resp.Diagnostics.Append(rd...)
 			return
 		}
 		if obj == nil {
 			resp.Diagnostics.AddError("New-MailboxRestoreRequest returned no object", "the cmdlet did not return the created object and it could not be read back")
 			return
+		}
+		for _, d := range rd.Errors() {
+			resp.Diagnostics.AddWarning("Get-MailboxRestoreRequest after Set-MailboxRestoreRequest failed", "The object was created, but it could not be read back after Set-MailboxRestoreRequest. The state records what New-MailboxRestoreRequest returned and the configured values; the next plan reads the real ones. Error: "+d.Summary()+": "+d.Detail())
 		}
 		readMailboxRestoreRequest(ctx, obj, &plan)
 	}

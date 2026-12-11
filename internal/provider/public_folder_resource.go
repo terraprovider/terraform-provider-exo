@@ -119,13 +119,99 @@ func (r *publicFolderResource) Create(ctx context.Context, req resource.CreateRe
 	obj := firstObject(res.Value)
 	cfg := plan
 	ident := firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name"))
-	if !r.refresh(ctx, ident, &plan, &resp.Diagnostics, nil) {
-		if resp.Diagnostics.HasError() {
+	// Follow-up Set-PublicFolder, before the object is read back: the configured attributes
+	// that New-PublicFolder does not accept. The read below waits for what it wrote.
+	var reflected func(map[string]any) bool
+	followedUp := false
+	{
+		sp := exo.SetPublicFolderParams{}
+		sp.Identity = ident
+		followUp := false
+		if config.AgeLimit.ValueString() != "" && !plan.AgeLimit.IsUnknown() {
+			if v := objectParam(plan.AgeLimit.ValueString()); v != nil {
+				sp.AgeLimit = v
+				followUp = true
+			}
+		}
+		if config.IssueWarningQuota.ValueString() != "" && !plan.IssueWarningQuota.IsUnknown() {
+			if v := objectParam(plan.IssueWarningQuota.ValueString()); v != nil {
+				sp.IssueWarningQuota = v
+				followUp = true
+			}
+		}
+		if !config.MailEnabled.IsNull() && !plan.MailEnabled.IsUnknown() {
+			if !plan.MailEnabled.IsUnknown() {
+				sp.MailEnabled = plan.MailEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if config.MailRecipientGuid.ValueString() != "" && !plan.MailRecipientGuid.IsUnknown() {
+			if v := objectParam(plan.MailRecipientGuid.ValueString()); v != nil {
+				sp.MailRecipientGuid = v
+				followUp = true
+			}
+		}
+		if config.MaxItemSize.ValueString() != "" && !plan.MaxItemSize.IsUnknown() {
+			if v := objectParam(plan.MaxItemSize.ValueString()); v != nil {
+				sp.MaxItemSize = v
+				followUp = true
+			}
+		}
+		if !config.PerUserReadStateEnabled.IsNull() && !plan.PerUserReadStateEnabled.IsUnknown() {
+			if !plan.PerUserReadStateEnabled.IsUnknown() {
+				sp.PerUserReadStateEnabled = plan.PerUserReadStateEnabled.ValueBoolPointer()
+				followUp = true
+			}
+		}
+		if config.ProhibitPostQuota.ValueString() != "" && !plan.ProhibitPostQuota.IsUnknown() {
+			if v := objectParam(plan.ProhibitPostQuota.ValueString()); v != nil {
+				sp.ProhibitPostQuota = v
+				followUp = true
+			}
+		}
+		if config.RetainDeletedItemsFor.ValueString() != "" && !plan.RetainDeletedItemsFor.IsUnknown() {
+			if v := objectParam(plan.RetainDeletedItemsFor.ValueString()); v != nil {
+				sp.RetainDeletedItemsFor = v
+				followUp = true
+			}
+		}
+		switch {
+		case !followUp:
+		case ident == "":
+			resp.Diagnostics.AddWarning("Set-PublicFolder after New-PublicFolder not sent", "New-PublicFolder returned no identity, so the settings that only Set-PublicFolder accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update.")
+		default:
+			followedUp = true
+			if _, err := resourcex.RetryWriteCall(ctx, consistency.Config{}, r.client.EXO.SetPublicFolder, sp, isNotFound); err != nil {
+				resp.Diagnostics.AddWarning("Set-PublicFolder after New-PublicFolder failed", "The object was created, but its settings that only Set-PublicFolder accepts were not applied. The state records the configured values; the next plan reads the real ones and shows the missing settings as an in-place update. Error: "+err.Error())
+			} else {
+				reflected = reconcile.ReflectsFields(map[string]types.String{}, getString)
+				if !cfg.MailEnabled.IsUnknown() && !cfg.MailEnabled.IsNull() {
+					prev, want := reflected, cfg.MailEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["MailEnabled"] == nil || getBool(obj, "MailEnabled") == want)
+					}
+				}
+				if !cfg.PerUserReadStateEnabled.IsUnknown() && !cfg.PerUserReadStateEnabled.IsNull() {
+					prev, want := reflected, cfg.PerUserReadStateEnabled.ValueBool()
+					reflected = func(obj map[string]any) bool {
+						return prev(obj) && (obj["PerUserReadStateEnabled"] == nil || getBool(obj, "PerUserReadStateEnabled") == want)
+					}
+				}
+			}
+		}
+	}
+	var rd diag.Diagnostics
+	if !r.refresh(ctx, ident, &plan, &rd, reflected) {
+		if rd.HasError() && (!followedUp || obj == nil) {
+			resp.Diagnostics.Append(rd...)
 			return
 		}
 		if obj == nil {
 			resp.Diagnostics.AddError("New-PublicFolder returned no object", "the cmdlet did not return the created object and it could not be read back")
 			return
+		}
+		for _, d := range rd.Errors() {
+			resp.Diagnostics.AddWarning("Get-PublicFolder after Set-PublicFolder failed", "The object was created, but it could not be read back after Set-PublicFolder. The state records what New-PublicFolder returned and the configured values; the next plan reads the real ones. Error: "+d.Summary()+": "+d.Detail())
 		}
 		readPublicFolder(ctx, obj, &plan)
 	}
