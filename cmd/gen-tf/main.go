@@ -827,6 +827,15 @@ func readOverride(noun, name string, a *genframework.Attribute) {
 	}
 }
 
+// mailboxTypeSettleReads is the number of consecutive reads that must show the
+// new RecipientTypeDetails after Set-Mailbox -Type. Reads hit different domain
+// controllers and flip between the old and the new type for up to about 20 s
+// after a conversion; the default of two matching reads accepted a value the
+// next plan could still read as old (#51). Four reads, about 12 s of stable
+// reads, rode out every conversion that was probed. It applies wherever the
+// provider sends -Type: in Update, and in the follow-up Set-Mailbox of Create.
+const mailboxTypeSettleReads = 4
+
 // mailboxType reads the exo_mailbox type switches and -Type from
 // RecipientTypeDetails, since Get-Mailbox returns no Shared, Room, ... or Type
 // property. Changing a type switch would replace the mailbox and delete its
@@ -838,6 +847,7 @@ func mailboxType(noun, name string, selector bool, a *genframework.Attribute) {
 	}
 	if name == "Type" {
 		a.StateField, a.StateMap = "RecipientTypeDetails", mailboxTypes
+		a.SettleReads = mailboxTypeSettleReads
 		return
 	}
 	details, ok := recipientTypeDetails[name]

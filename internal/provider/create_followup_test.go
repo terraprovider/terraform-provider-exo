@@ -11,7 +11,8 @@ import (
 )
 
 // fakeMailbox answers New-/Get-/Set-Mailbox for one shared mailbox and applies
-// what Set-Mailbox sends, so a read after the write shows it.
+// what Set-Mailbox sends, so a read after the write shows it. -Type converts
+// the mailbox: it changes RecipientTypeDetails.
 func fakeMailbox() func(string, map[string]any) []map[string]any {
 	var mu sync.Mutex
 	obj := map[string]any{
@@ -30,6 +31,13 @@ func fakeMailbox() func(string, map[string]any) []map[string]any {
 			for _, key := range []string{"HiddenFromAddressListsEnabled", "EmailAddresses", "GrantSendOnBehalfTo"} {
 				if v, ok := params[key]; ok {
 					obj[key] = v
+				}
+			}
+			if t, ok := params["Type"].(string); ok {
+				for details, name := range map[string]string{"EquipmentMailbox": "Equipment", "RoomMailbox": "Room", "SharedMailbox": "Shared", "UserMailbox": "Regular"} {
+					if name == t {
+						obj["RecipientTypeDetails"] = details
+					}
 				}
 			}
 			return nil

@@ -101,6 +101,13 @@ func TestMailboxType(t *testing.T) {
 	if typ.StateField != "RecipientTypeDetails" || typ.StateMap["SharedMailbox"] != "Shared" || typ.StateMap["UserMailbox"] != "Regular" {
 		t.Errorf("type = %+v", typ)
 	}
+	// The type flaps after a conversion (#51), so its wait needs more reads.
+	if typ.SettleReads != 4 {
+		t.Errorf("type SettleReads = %d, want 4", typ.SettleReads)
+	}
+	if discovery.SettleReads != 0 {
+		t.Errorf("only -Type settles, got %d on a type switch", discovery.SettleReads)
+	}
 
 	for _, c := range []struct {
 		noun, name string

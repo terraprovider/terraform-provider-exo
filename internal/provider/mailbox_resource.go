@@ -1451,7 +1451,11 @@ func (r *mailboxResource) Create(ctx context.Context, req resource.CreateRequest
 		}
 	}
 	var rd diag.Diagnostics
-	if !r.refresh(ctx, ident, &plan, &rd, reflected) {
+	reads := resourcex.ReflectedReads
+	if !cfg.Type.IsUnknown() && !cfg.Type.IsNull() && cfg.Type.ValueString() != "" && reads < 4 {
+		reads = 4
+	}
+	if !r.refreshN(ctx, ident, &plan, &rd, reflected, reads) {
 		if rd.HasError() && (!followedUp || obj == nil) {
 			resp.Diagnostics.Append(rd...)
 			return
@@ -2562,7 +2566,11 @@ func (r *mailboxResource) Update(ctx context.Context, req resource.UpdateRequest
 			return prev(obj) && (obj["UseDatabaseRetentionDefaults"] == nil || getBool(obj, "UseDatabaseRetentionDefaults") == want)
 		}
 	}
-	r.refresh(ctx, id, &plan, &resp.Diagnostics, reflected)
+	reads := resourcex.ReflectedReads
+	if !cfg.Type.IsUnknown() && !cfg.Type.IsNull() && !cfg.Type.Equal(state.Type) && reads < 4 {
+		reads = 4
+	}
+	r.refreshN(ctx, id, &plan, &resp.Diagnostics, reflected, reads)
 	if !cfg.ID.IsUnknown() && !cfg.ID.IsNull() {
 		plan.ID = cfg.ID
 	}
@@ -2599,6 +2607,10 @@ func (r *mailboxResource) identityOf(m mailboxModel) string {
 }
 
 func (r *mailboxResource) refresh(ctx context.Context, identity string, m *mailboxModel, diags *diag.Diagnostics, reflected func(map[string]any) bool) bool {
+	return r.refreshN(ctx, identity, m, diags, reflected, resourcex.ReflectedReads)
+}
+
+func (r *mailboxResource) refreshN(ctx context.Context, identity string, m *mailboxModel, diags *diag.Diagnostics, reflected func(map[string]any) bool, reads int) bool {
 	get := func(ctx context.Context) (map[string]any, bool, error) {
 		res, gerr := r.client.EXO.GetMailbox(ctx, exo.GetMailboxParams{Identity: identity})
 		if gerr != nil {
@@ -2610,7 +2622,7 @@ func (r *mailboxResource) refresh(ctx context.Context, identity string, m *mailb
 		o := firstObject(res.Value)
 		return o, o != nil, nil
 	}
-	obj, present, err := resourcex.LoadUntil(ctx, consistency.Config{}, get, reflected)
+	obj, present, err := resourcex.LoadUntilN(ctx, consistency.Config{}, get, reflected, reads)
 	if err != nil {
 		diags.AddError("Get-Mailbox failed", err.Error())
 		return false
