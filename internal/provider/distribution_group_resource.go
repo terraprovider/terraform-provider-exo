@@ -282,6 +282,9 @@ func (r *distributionGroupResource) Create(ctx context.Context, req resource.Cre
 	if v := config.Type.ValueString(); v != "" {
 		p.Type = objectParam(v)
 	}
+	if mem := toStringSlice(ctx, plan.Members, &resp.Diagnostics); len(mem) > 0 {
+		p.Members = mem
+	}
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -302,16 +305,9 @@ func (r *distributionGroupResource) Create(ctx context.Context, req resource.Cre
 			return
 		}
 		readDistributionGroup(ctx, obj, &plan)
-	}
-	if mem := toStringSlice(ctx, cfg.Members, &resp.Diagnostics); len(mem) > 0 {
-		if merr := resourcex.RetryWrite(ctx, consistency.Config{}, func(ctx context.Context) error {
-			_, e := r.client.EXO.UpdateDistributionGroupMember(ctx, exo.UpdateDistributionGroupMemberParams{Identity: ident, Members: mem})
-			return e
-		}, isNotFound); merr != nil {
-			resp.Diagnostics.AddError("Update-DistributionGroupMember failed", merr.Error())
-			return
+		if plan.Members.IsUnknown() {
+			plan.Members = stringSetValue(ctx, nil)
 		}
-		readDistributionGroupMembers(ctx, r.client.EXO, ident, &plan)
 	}
 	r.reconcileState(&cfg, &plan)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
@@ -739,7 +735,12 @@ func (r *distributionGroupResource) Update(ctx context.Context, req resource.Upd
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	if _, err := resourcex.RetryWriteCall(ctx, consistency.Config{}, r.client.EXO.SetDistributionGroup, sp, isNotFound); err != nil {
+	_, err := resourcex.RetryWriteCall(ctx, consistency.Config{}, r.client.EXO.SetDistributionGroup, sp, isNotFound)
+	if err != nil && isGroupManagerRequired(err) {
+		sp.BypassSecurityGroupManagerCheck = types.BoolValue(true).ValueBoolPointer()
+		_, err = resourcex.RetryWriteCall(ctx, consistency.Config{}, r.client.EXO.SetDistributionGroup, sp, isNotFound)
+	}
+	if err != nil {
 		resp.Diagnostics.AddError("Set-DistributionGroup failed", err.Error())
 		return
 	}
@@ -853,12 +854,24 @@ func (r *distributionGroupResource) Update(ctx context.Context, req resource.Upd
 	if !cfg.ID.IsUnknown() && !cfg.ID.IsNull() {
 		plan.ID = cfg.ID
 	}
-	if !plan.Members.Equal(state.Members) {
-		mem := toStringSlice(ctx, plan.Members, &resp.Diagnostics)
-		if merr := resourcex.RetryWrite(ctx, consistency.Config{}, func(ctx context.Context) error {
-			_, e := r.client.EXO.UpdateDistributionGroupMember(ctx, exo.UpdateDistributionGroupMemberParams{Identity: id, Members: mem})
-			return e
-		}, isNotFound); merr != nil {
+	if !cfg.Members.IsUnknown() && !cfg.Members.Equal(state.Members) {
+		mem := toStringSlice(ctx, cfg.Members, &resp.Diagnostics)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		mp := exo.UpdateDistributionGroupMemberParams{Identity: id, Members: mem}
+		replace := func() error {
+			return resourcex.RetryWrite(ctx, consistency.Config{}, func(ctx context.Context) error {
+				_, e := r.client.EXO.UpdateDistributionGroupMember(ctx, mp)
+				return e
+			}, isNotFound)
+		}
+		merr := replace()
+		if merr != nil && isGroupManagerRequired(merr) {
+			mp.BypassSecurityGroupManagerCheck = types.BoolValue(true).ValueBoolPointer()
+			merr = replace()
+		}
+		if merr != nil {
 			resp.Diagnostics.AddError("Update-DistributionGroupMember failed", merr.Error())
 			return
 		}
@@ -874,7 +887,17 @@ func (r *distributionGroupResource) Delete(ctx context.Context, req resource.Del
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	if _, err := r.client.EXO.RemoveDistributionGroup(ctx, exo.RemoveDistributionGroupParams{Identity: r.identityOf(state)}); err != nil {
+	rp := exo.RemoveDistributionGroupParams{Identity: r.identityOf(state)}
+	remove := func() error {
+		_, err := r.client.EXO.RemoveDistributionGroup(ctx, rp)
+		return err
+	}
+	err := remove()
+	if err != nil && isGroupManagerRequired(err) {
+		rp.BypassSecurityGroupManagerCheck = types.BoolValue(true).ValueBoolPointer()
+		err = remove()
+	}
+	if err != nil {
 		if !isNotFound(err) {
 			resp.Diagnostics.AddError("Remove-DistributionGroup failed", err.Error())
 		}
