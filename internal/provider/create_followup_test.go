@@ -192,7 +192,8 @@ func TestDistributionGroupFollowUpSendsSwitchAfterManagerError(t *testing.T) {
 	t.Parallel()
 	c, fake := newFakeClient(t, fakeDistributionGroup())
 	fake.RequireGroupManager("Set-DistributionGroup", "Update-DistributionGroupMember", "Remove-DistributionGroup")
-	resp := runCreate(t, &distributionGroupResource{client: c}, exampleGroupHidden())
+	r := &distributionGroupResource{client: c}
+	resp := runCreate(t, r, exampleGroupHidden())
 	if resp.Diagnostics.HasError() || resp.Diagnostics.WarningsCount() != 0 {
 		t.Fatal(resp.Diagnostics)
 	}
@@ -215,18 +216,33 @@ func TestDistributionGroupFollowUpSendsSwitchAfterManagerError(t *testing.T) {
 	if !state.HiddenFromAddressListsEnabled.ValueBool() || len(state.Members.Elements()) != 1 {
 		t.Errorf("state: hidden=%v members=%v", state.HiddenFromAddressListsEnabled, state.Members)
 	}
+	// The state keeps a configured value whatever the service did with it, so
+	// only a read shows that the repeated call applied the setting: the fake
+	// stores what a Set-DistributionGroup it accepts sends, and nothing of the
+	// call it refused.
+	if refreshed := runRead(t, r, state); !refreshed.HiddenFromAddressListsEnabled.ValueBool() {
+		t.Error("the group is not hidden after the repeated Set-DistributionGroup")
+	}
 }
 
 // A caller Exchange accepts sends the follow-up once, without the switch.
 func TestDistributionGroupFollowUpSendsNoSwitchWithoutTheError(t *testing.T) {
 	t.Parallel()
 	c, fake := newFakeClient(t, fakeDistributionGroup())
-	resp := runCreate(t, &distributionGroupResource{client: c}, exampleGroupHidden())
+	r := &distributionGroupResource{client: c}
+	resp := runCreate(t, r, exampleGroupHidden())
 	if resp.Diagnostics.HasError() || resp.Diagnostics.WarningsCount() != 0 {
 		t.Fatal(resp.Diagnostics)
 	}
 	if got := groupWrites(fake.Calls()); got != "New-DistributionGroup Set-DistributionGroup" {
 		t.Errorf("writes: %s", got)
+	}
+	var state distributionGroupModel
+	if d := resp.State.Get(context.Background(), &state); d.HasError() {
+		t.Fatal(d)
+	}
+	if refreshed := runRead(t, r, state); !refreshed.HiddenFromAddressListsEnabled.ValueBool() {
+		t.Error("the group is not hidden after Set-DistributionGroup")
 	}
 }
 
@@ -245,7 +261,8 @@ func TestDistributionGroupFollowUpWarnsWhenTheSwitchIsRefused(t *testing.T) {
 		}
 		return groupManagerError
 	})
-	resp := runCreate(t, &distributionGroupResource{client: c}, exampleGroupHidden())
+	r := &distributionGroupResource{client: c}
+	resp := runCreate(t, r, exampleGroupHidden())
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("create must not fail after New-DistributionGroup succeeded: %v", resp.Diagnostics)
 	}
@@ -257,6 +274,15 @@ func TestDistributionGroupFollowUpWarnsWhenTheSwitchIsRefused(t *testing.T) {
 		t.Errorf("writes: %s", got)
 	}
 	if resp.State.Raw.IsNull() {
-		t.Error("the created group must be in the state")
+		t.Fatal("the created group must be in the state")
+	}
+	// Neither call went through, so the group is not hidden: the state records
+	// the configured value, and the next read shows the real one as drift.
+	var state distributionGroupModel
+	if d := resp.State.Get(context.Background(), &state); d.HasError() {
+		t.Fatal(d)
+	}
+	if refreshed := runRead(t, r, state); !state.HiddenFromAddressListsEnabled.ValueBool() || refreshed.HiddenFromAddressListsEnabled.ValueBool() {
+		t.Errorf("want the configured value in the state and the real one after a read: state=%v read=%v", state.HiddenFromAddressListsEnabled, refreshed.HiddenFromAddressListsEnabled)
 	}
 }

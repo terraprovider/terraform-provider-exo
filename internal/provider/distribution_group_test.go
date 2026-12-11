@@ -21,6 +21,7 @@ func fakeDistributionGroup() func(string, map[string]any) []map[string]any {
 	obj := map[string]any{
 		"Identity": "example-group", "Guid": "0a0e3a55-21c1-4a5b-9d0a-6f6d4f5b7c02", "Name": "example-group",
 		"DisplayName": "Example Group", "PrimarySmtpAddress": "example-group@contoso.com",
+		"HiddenFromAddressListsEnabled": false,
 	}
 	var members []any
 	return func(cmdlet string, params map[string]any) []map[string]any {
@@ -30,8 +31,10 @@ func fakeDistributionGroup() func(string, map[string]any) []map[string]any {
 		case "New-DistributionGroup":
 			members, _ = params["Members"].([]any)
 		case "Set-DistributionGroup":
-			if v, ok := params["DisplayName"]; ok {
-				obj["DisplayName"] = v
+			for _, key := range []string{"DisplayName", "HiddenFromAddressListsEnabled"} {
+				if v, ok := params[key]; ok {
+					obj[key] = v
+				}
 			}
 			return nil
 		case "Update-DistributionGroupMember":
