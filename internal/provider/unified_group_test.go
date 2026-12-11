@@ -55,6 +55,8 @@ func TestUnifiedGroupReadKeepsCreateInputs(t *testing.T) {
 	if d := created.State.Get(context.Background(), &prior); d.HasError() {
 		t.Fatal(d)
 	}
+	// A value only a real read can produce: the fake returns true.
+	prior.HiddenGroupMembershipEnabled = types.BoolValue(false)
 	m := runRead(t, r, prior)
 	if m.Owner.ValueString() != "owner@contoso.com" || m.Name.ValueString() != "example-m365" {
 		t.Errorf("after refresh owner=%v name=%v, want the configured values", m.Owner, m.Name)
