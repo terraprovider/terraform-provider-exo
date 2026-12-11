@@ -69,7 +69,7 @@ func (d *roleGroupListDataSource) Read(ctx context.Context, req datasource.ReadR
 		var e roleGroupModel
 		readRoleGroup(ctx, obj, &e)
 		e.Identity = types.StringValue(firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name")))
-		e.Members = stringSetValue(ctx, nil)
+		e.Members = types.SetNull(types.StringType)
 		data.Items = append(data.Items, e)
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)

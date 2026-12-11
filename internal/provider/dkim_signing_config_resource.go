@@ -60,7 +60,7 @@ func (r *dkimSigningConfigResource) Schema(_ context.Context, _ resource.SchemaR
 			"domain_name":             schema.StringAttribute{Required: true, Description: "Maps to the -DomainName parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}},
 			"enabled":                 schema.BoolAttribute{Required: true, Description: "Maps to the -Enabled parameter."},
 			"header_canonicalization": schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -HeaderCanonicalization parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
-			"key_size":                schema.Int64Attribute{Optional: true, Computed: true, Description: "Maps to the -KeySize parameter. Allowed values: 1024, 2048.", PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace(), int64planmodifier.UseStateForUnknown()}},
+			"key_size":                schema.Int64Attribute{Optional: true, Computed: true, Description: "Maps to the -KeySize parameter. Allowed values: 1024, 2048.", PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplaceIfConfigured(), int64planmodifier.UseStateForUnknown()}},
 			"publish_txt_records":     schema.BoolAttribute{Optional: true, Computed: true, Description: "Maps to the -PublishTxtRecords parameter.", PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()}},
 		},
 	}
@@ -249,12 +249,6 @@ func (r *dkimSigningConfigResource) Update(ctx context.Context, req resource.Upd
 		prev, want := reflected, cfg.Enabled.ValueBool()
 		reflected = func(obj map[string]any) bool {
 			return prev(obj) && (obj["Enabled"] == nil || getBool(obj, "Enabled") == want)
-		}
-	}
-	if !cfg.PublishTxtRecords.IsUnknown() && !cfg.PublishTxtRecords.IsNull() && !cfg.PublishTxtRecords.Equal(state.PublishTxtRecords) {
-		prev, want := reflected, cfg.PublishTxtRecords.ValueBool()
-		reflected = func(obj map[string]any) bool {
-			return prev(obj) && (obj["PublishTxtRecords"] == nil || getBool(obj, "PublishTxtRecords") == want)
 		}
 	}
 	r.refresh(ctx, id, &plan, &resp.Diagnostics, reflected)

@@ -96,6 +96,8 @@ func (d *migrationEndpointListDataSource) Read(ctx context.Context, req datasour
 		var e migrationEndpointModel
 		readMigrationEndpoint(ctx, obj, &e)
 		e.Identity = types.StringValue(firstNonEmptyStr(getString(obj, "Identity"), getString(obj, "Guid"), getString(obj, "Name")))
+		e.Credentials = types.StringNull()
+		e.OAuthCode = types.StringNull()
 		data.Items = append(data.Items, e)
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)

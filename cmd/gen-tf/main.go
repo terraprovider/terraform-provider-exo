@@ -814,16 +814,66 @@ var readAliases = map[string]map[string]string{
 // state value instead of storing a zero value.
 var writeOnlyParams = map[string]map[string]bool{
 	"DkimSigningConfig": {"PublishTxtRecords": true},
+	// -CopyOwnerToMember acts once at creation (it adds the owners as members);
+	// it is no property of the group, so it read back as false and forced
+	// replacement on every plan (#58).
+	//
+	// -Notes and -OrganizationalUnit are New-only too and forced replacement the
+	// same way: Get-DistributionGroup has no Notes (only Get-Group returns it),
+	// and it returns OrganizationalUnit with the hosting forest's prefix
+	// ("<forest>/Microsoft Exchange Hosted Organizations/<tenant>"), so a
+	// configured value never compared equal.
+	"DistributionGroup": {"CopyOwnerToMember": true, "Notes": true, "OrganizationalUnit": true},
 }
 
-// readOverride applies readAliases and writeOnlyParams to the attribute built
-// for param name of noun.
+// dataSourceReadsParams are writeOnlyParams that Get-<Noun> does return, only
+// not in the configured form. The resource keeps the configured value (as for
+// any WriteOnly attribute), while the data sources still read the API value
+// (genframework DataSourceReads), so they keep returning it.
+var dataSourceReadsParams = map[string]map[string]bool{
+	// "<forest>/Microsoft Exchange Hosted Organizations/<tenant>".
+	"DistributionGroup": {"OrganizationalUnit": true},
+}
+
+// stateRead reads an attribute from another property (genframework StateField):
+// a string through the value map values (StateMap), a bool as true when the
+// property equals value (StateValue).
+type stateRead struct {
+	field  string
+	values map[string]string
+	value  string
+}
+
+// stateMaps lists, per noun, parameters Get-<Noun> does not return under their
+// own name but encodes in another property. Unmapped string values read as "".
+var stateMaps = map[string]map[string]stateRead{
+	// Get-DistributionGroup returns no Type: the kind of group is in
+	// RecipientTypeDetails. Reading Type gave null, and as -Type is New-only,
+	// every plan replaced the group (#58). A room list is a distribution group.
+	"DistributionGroup": {
+		"Type": {field: "RecipientTypeDetails", values: map[string]string{
+			"MailUniversalSecurityGroup":     "Security",
+			"MailUniversalDistributionGroup": "Distribution",
+			"RoomList":                       "Distribution",
+		}},
+		// Get-DistributionGroup has no RoomList either: it read back false, and
+		// every plan showed an in-place update to true that never converged.
+		"RoomList": {field: "RecipientTypeDetails", value: "RoomList"},
+	},
+}
+
+// readOverride applies readAliases, writeOnlyParams (with dataSourceReadsParams)
+// and stateMaps to the attribute built for param name of noun.
 func readOverride(noun, name string, a *genframework.Attribute) {
 	if api, ok := readAliases[noun][name]; ok {
 		a.APIName = api
 	}
 	if writeOnlyParams[noun][name] {
 		a.WriteOnly = true
+		a.DataSourceReads = dataSourceReadsParams[noun][name]
+	}
+	if m, ok := stateMaps[noun][name]; ok {
+		a.StateField, a.StateMap, a.StateValue = m.field, m.values, m.value
 	}
 }
 

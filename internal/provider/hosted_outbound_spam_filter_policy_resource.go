@@ -74,7 +74,7 @@ func (r *hostedOutboundSpamFilterPolicyResource) Schema(_ context.Context, _ res
 			"recipient_limit_external_per_hour":             schema.Int64Attribute{Optional: true, Computed: true, Description: "Maps to the -RecipientLimitExternalPerHour parameter.", PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()}},
 			"recipient_limit_internal_per_hour":             schema.Int64Attribute{Optional: true, Computed: true, Description: "Maps to the -RecipientLimitInternalPerHour parameter.", PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()}},
 			"recipient_limit_per_day":                       schema.Int64Attribute{Optional: true, Computed: true, Description: "Maps to the -RecipientLimitPerDay parameter.", PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()}},
-			"recommended_policy_type":                       schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -RecommendedPolicyType parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()}},
+			"recommended_policy_type":                       schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -RecommendedPolicyType parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()}},
 		},
 	}
 }
