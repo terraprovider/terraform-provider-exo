@@ -174,6 +174,70 @@ func TestMailboxCreateSurvivesFailedFollowUp(t *testing.T) {
 	}
 }
 
+// The follow-up Set-Mailbox went through, and the read-back after it fails. The
+// mailbox exists and has been changed, so the create must not return an error:
+// Terraform would taint it and replace it on the next apply, or, without a
+// state, lose track of it. The create succeeds with a warning and saves what
+// New-Mailbox returned together with the configured values.
+func TestMailboxCreateSurvivesFailedReadBack(t *testing.T) {
+	c, fake := newFakeClient(t, fakeMailbox())
+	fake.FailCmdlet("Get-Mailbox", "the read was refused")
+	r := &mailboxResource{client: c}
+	resp := runCreate(t, r, sharedMailboxWithSetOnlyAttributes)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("create must not return an error after New-Mailbox and Set-Mailbox succeeded: %v", resp.Diagnostics)
+	}
+	w := resp.Diagnostics.Warnings()
+	if len(w) != 1 || w[0].Summary() != "Get-Mailbox after Set-Mailbox failed" || !strings.Contains(w[0].Detail(), "the read was refused") {
+		t.Fatalf("want one warning carrying the error of the read, got %v", resp.Diagnostics)
+	}
+	if got := cmdlets(fake.Calls()); got != "New-Mailbox Set-Mailbox Get-Mailbox" {
+		t.Errorf("want New, the follow-up and the one read that failed, and no Remove-Mailbox, got %s", got)
+	}
+	if resp.State.Raw.IsNull() {
+		t.Fatal("the created mailbox must be in the state")
+	}
+	var state mailboxModel
+	if d := resp.State.Get(context.Background(), &state); d.HasError() {
+		t.Fatal(d)
+	}
+	// The id and identity come from what New-Mailbox returned, the settings from
+	// the configuration.
+	if state.ID.ValueString() != "0a0e3a55-21c1-4a5b-9d0a-6f6d4f5b7c01" || state.Identity.ValueString() != "example-shared" {
+		t.Errorf("state: id=%v identity=%v, want those of the create response", state.ID, state.Identity)
+	}
+	if !state.HiddenFromAddressListsEnabled.ValueBool() || len(state.EmailAddresses.Elements()) != 2 || len(state.GrantSendOnBehalfTo.Elements()) != 1 {
+		t.Errorf("state: hidden=%v addresses=%v delegates=%v, want the configured values", state.HiddenFromAddressListsEnabled, state.EmailAddresses, state.GrantSendOnBehalfTo)
+	}
+	if !resp.State.Raw.IsFullyKnown() {
+		t.Error("the saved state holds an unknown value")
+	}
+	// Once reads work again, the next refresh finds the mailbox by that
+	// identity, with what the follow-up applied.
+	fake.PassCmdlet("Get-Mailbox")
+	if refreshed := runRead(t, r, state); !refreshed.HiddenFromAddressListsEnabled.ValueBool() || len(refreshed.EmailAddresses.Elements()) != 2 {
+		t.Errorf("refresh: hidden=%v addresses=%v", refreshed.HiddenFromAddressListsEnabled, refreshed.EmailAddresses)
+	}
+}
+
+// Without a follow-up nothing has been changed after New-Mailbox, and a
+// read-back that fails still fails the create, as it did before.
+func TestMailboxCreateWithoutFollowUpFailsOnFailedReadBack(t *testing.T) {
+	c, fake := newFakeClient(t, fakeMailbox())
+	fake.FailCmdlet("Get-Mailbox", "the read was refused")
+	resp := runCreate(t, &mailboxResource{client: c}, map[string]attr.Value{
+		"name":         types.StringValue("example-shared"),
+		"display_name": types.StringValue("Example Shared"),
+		"shared":       types.BoolValue(true),
+	})
+	if !resp.Diagnostics.HasError() || !resp.State.Raw.IsNull() {
+		t.Errorf("want an error and no state, got %v", resp.Diagnostics)
+	}
+	if got := cmdlets(fake.Calls()); strings.Contains(got, "Set-Mailbox") {
+		t.Errorf("no follow-up expected, got %s", got)
+	}
+}
+
 // exampleGroupHidden is exampleGroup with an attribute that only
 // Set-DistributionGroup takes.
 func exampleGroupHidden() map[string]attr.Value {
