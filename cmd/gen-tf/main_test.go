@@ -338,3 +338,24 @@ func TestReadOverrideDistributionGroup(t *testing.T) {
 		t.Errorf("DynamicDistributionGroup Type got an override: %+v", other)
 	}
 }
+
+// #62: New-only UnifiedGroup parameters that Get-UnifiedGroup does not return
+// as configured: a plain read replaced the group on every plan.
+func TestReadOverrideUnifiedGroup(t *testing.T) {
+	for _, name := range []string{"Owner", "Members", "ManagedBy", "Name", "DlIdentity", "ConvertClosedDlToPrivateGroup", "DeleteDlAfterMigration", "ExecutingUser", "ExoErrorAsWarning", "SuppressWarmupMessage"} {
+		var a genframework.Attribute
+		readOverride("UnifiedGroup", name, &a)
+		if !a.WriteOnly {
+			t.Errorf("UnifiedGroup %s is not WriteOnly: its read would force replacement", name)
+		}
+		if want := name == "Name" || name == "ManagedBy"; a.DataSourceReads != want {
+			t.Errorf("UnifiedGroup %s: DataSourceReads=%v, want %v", name, a.DataSourceReads, want)
+		}
+	}
+	// Returned as configured: keeps its plain read.
+	var hidden genframework.Attribute
+	readOverride("UnifiedGroup", "HiddenGroupMembershipEnabled", &hidden)
+	if hidden.WriteOnly {
+		t.Error("UnifiedGroup HiddenGroupMembershipEnabled became WriteOnly")
+	}
+}

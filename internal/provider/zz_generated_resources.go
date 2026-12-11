@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -526,6 +527,27 @@ func replaceIfWriteOnlyRecordedBool(_ context.Context, req planmodifier.BoolRequ
 		return
 	}
 	if req.PlanValue.ValueBool() {
+		resp.Diagnostics.AddAttributeWarning(req.Path, "Create-time value only recorded in an in-place update: "+req.Path.String(), "The state records no value for this create-time setting: the object was imported, or created without it. If this plan updates the object in place, it stores the configured value in the state but does not send it: the object takes it only when it is created. If the object does not have this value yet, recreate it with -replace. If the plan replaces the object anyway, the new object is created with the value.")
+	}
+}
+
+// replaceIfWriteOnlyRecordedSet forces replacement for a changed write-only
+// create-time set only when it is configured and state records one. Nothing
+// reads the value back, so an empty state value (null or the zero value, e.g.
+// after import or from before the attribute was write-only) says nothing about
+// what the object was created with; setting it then only records it. An
+// unconfigured value is unknown here whenever anything else changes, and it
+// keeps its state value, so it never replaces. A configured non-zero value over
+// an unrecorded one is only recorded, not sent, so the plan warns about it.
+func replaceIfWriteOnlyRecordedSet(_ context.Context, req planmodifier.SetRequest, resp *setplanmodifier.RequiresReplaceIfFuncResponse) {
+	if req.ConfigValue.IsNull() {
+		return
+	}
+	if len(req.StateValue.Elements()) > 0 {
+		resp.RequiresReplace = true
+		return
+	}
+	if len(req.PlanValue.Elements()) > 0 {
 		resp.Diagnostics.AddAttributeWarning(req.Path, "Create-time value only recorded in an in-place update: "+req.Path.String(), "The state records no value for this create-time setting: the object was imported, or created without it. If this plan updates the object in place, it stores the configured value in the state but does not send it: the object takes it only when it is created. If the object does not have this value yet, recreate it with -replace. If the plan replaces the object anyway, the new object is created with the value.")
 	}
 }

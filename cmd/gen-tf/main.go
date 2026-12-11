@@ -824,6 +824,19 @@ var writeOnlyParams = map[string]map[string]bool{
 	// ("<forest>/Microsoft Exchange Hosted Organizations/<tenant>"), so a
 	// configured value never compared equal.
 	"DistributionGroup": {"CopyOwnerToMember": true, "Notes": true, "OrganizationalUnit": true},
+	// New-UnifiedGroup parameters that are New-only (each forces replacement)
+	// and that Get-UnifiedGroup does not return as configured, so a plan after
+	// the create replaced the group (#62):
+	// - Owner: no Owner property. Under app-only auth it is required.
+	// - Members: no Members property (only Get-UnifiedGroupLinks has them).
+	// - ManagedBy: returned as recipient names, not as configured (e.g. UPNs).
+	// - Name: returned as "<display name>_<Entra object id>".
+	// - DL migration and creation switches: no property at all.
+	"UnifiedGroup": {
+		"Owner": true, "Members": true, "ManagedBy": true, "Name": true,
+		"DlIdentity": true, "ConvertClosedDlToPrivateGroup": true, "DeleteDlAfterMigration": true,
+		"ExecutingUser": true, "ExoErrorAsWarning": true, "SuppressWarmupMessage": true,
+	},
 }
 
 // dataSourceReadsParams are writeOnlyParams that Get-<Noun> does return, only
@@ -833,6 +846,8 @@ var writeOnlyParams = map[string]map[string]bool{
 var dataSourceReadsParams = map[string]map[string]bool{
 	// "<forest>/Microsoft Exchange Hosted Organizations/<tenant>".
 	"DistributionGroup": {"OrganizationalUnit": true},
+	// Name: "<display name>_<Entra object id>"; ManagedBy: recipient names.
+	"UnifiedGroup": {"Name": true, "ManagedBy": true},
 }
 
 // stateRead reads an attribute from another property (genframework StateField):
