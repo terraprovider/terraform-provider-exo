@@ -140,9 +140,9 @@ func (r *unifiedGroupResource) Schema(_ context.Context, _ resource.SchemaReques
 			"data_encryption_policy":                      schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -DataEncryptionPolicy parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 			"delete_dl_after_migration":                   schema.BoolAttribute{Optional: true, Computed: true, Description: "Maps to the -DeleteDlAfterMigration parameter.", PlanModifiers: []planmodifier.Bool{boolplanmodifier.RequiresReplace(), boolplanmodifier.UseStateForUnknown()}},
 			"display_name":                                schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -DisplayName parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
-			"dl_identity":                                 schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -DlIdentity parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()}},
+			"dl_identity":                                 schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -DlIdentity parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIf(replaceIfWriteOnlyRecorded, "Changing it forces replacement, unless state records no value (e.g. after import).", "Changing it forces replacement, unless state records no value (e.g. after import)."), stringplanmodifier.UseStateForUnknown()}},
 			"email_addresses":                             schema.SetAttribute{ElementType: types.StringType, Optional: true, Computed: true, Description: "Maps to the -EmailAddresses parameter.", PlanModifiers: []planmodifier.Set{setplanmodifier.UseStateForUnknown()}},
-			"executing_user":                              schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -ExecutingUser parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()}},
+			"executing_user":                              schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -ExecutingUser parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIf(replaceIfWriteOnlyRecorded, "Changing it forces replacement, unless state records no value (e.g. after import).", "Changing it forces replacement, unless state records no value (e.g. after import)."), stringplanmodifier.UseStateForUnknown()}},
 			"exo_error_as_warning":                        schema.BoolAttribute{Optional: true, Computed: true, Description: "Maps to the -ExoErrorAsWarning parameter.", PlanModifiers: []planmodifier.Bool{boolplanmodifier.RequiresReplace(), boolplanmodifier.UseStateForUnknown()}},
 			"extension_custom_attribute1":                 schema.SetAttribute{ElementType: types.StringType, Optional: true, Computed: true, Description: "Maps to the -ExtensionCustomAttribute1 parameter.", PlanModifiers: []planmodifier.Set{setplanmodifier.UseStateForUnknown()}},
 			"extension_custom_attribute2":                 schema.SetAttribute{ElementType: types.StringType, Optional: true, Computed: true, Description: "Maps to the -ExtensionCustomAttribute2 parameter.", PlanModifiers: []planmodifier.Set{setplanmodifier.UseStateForUnknown()}},
@@ -166,9 +166,9 @@ func (r *unifiedGroupResource) Schema(_ context.Context, _ resource.SchemaReques
 			"members":                                     schema.SetAttribute{ElementType: types.StringType, Optional: true, Computed: true, Description: "Maps to the -Members parameter.", PlanModifiers: []planmodifier.Set{setplanmodifier.RequiresReplace(), setplanmodifier.UseStateForUnknown()}},
 			"moderated_by":                                schema.SetAttribute{ElementType: types.StringType, Optional: true, Computed: true, Description: "Maps to the -ModeratedBy parameter.", PlanModifiers: []planmodifier.Set{setplanmodifier.UseStateForUnknown()}},
 			"moderation_enabled":                          schema.BoolAttribute{Optional: true, Computed: true, Description: "Maps to the -ModerationEnabled parameter.", PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()}},
-			"name":                                        schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -Name parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()}},
+			"name":                                        schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -Name parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIf(replaceIfWriteOnlyRecorded, "Changing it forces replacement, unless state records no value (e.g. after import).", "Changing it forces replacement, unless state records no value (e.g. after import)."), stringplanmodifier.UseStateForUnknown()}},
 			"notes":                                       schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -Notes parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
-			"owner":                                       schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -Owner parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()}},
+			"owner":                                       schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -Owner parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIf(replaceIfWriteOnlyRecorded, "Changing it forces replacement, unless state records no value (e.g. after import).", "Changing it forces replacement, unless state records no value (e.g. after import)."), stringplanmodifier.UseStateForUnknown()}},
 			"primary_smtp_address":                        schema.StringAttribute{Optional: true, Computed: true, Description: "Maps to the -PrimarySmtpAddress parameter.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 			"reject_messages_from_senders_or_members":     schema.SetAttribute{ElementType: types.StringType, Optional: true, Computed: true, Description: "Maps to the -RejectMessagesFromSendersOrMembers parameter.", PlanModifiers: []planmodifier.Set{setplanmodifier.UseStateForUnknown()}},
 			"require_sender_authentication_enabled":       schema.BoolAttribute{Optional: true, Computed: true, Description: "Maps to the -RequireSenderAuthenticationEnabled parameter.", PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()}},
@@ -1164,7 +1164,6 @@ func readUnifiedGroup(ctx context.Context, obj map[string]any, m *unifiedGroupMo
 	m.CalendarMemberReadOnly = types.BoolValue(getBool(obj, "CalendarMemberReadOnly"))
 	m.Classification = types.StringValue(getString(obj, "Classification"))
 	m.ConnectorsEnabled = types.BoolValue(getBool(obj, "ConnectorsEnabled"))
-	m.ConvertClosedDlToPrivateGroup = types.BoolValue(getBool(obj, "ConvertClosedDlToPrivateGroup"))
 	m.CustomAttribute1 = types.StringValue(getString(obj, "CustomAttribute1"))
 	m.CustomAttribute10 = types.StringValue(getString(obj, "CustomAttribute10"))
 	m.CustomAttribute11 = types.StringValue(getString(obj, "CustomAttribute11"))
@@ -1181,12 +1180,8 @@ func readUnifiedGroup(ctx context.Context, obj map[string]any, m *unifiedGroupMo
 	m.CustomAttribute8 = types.StringValue(getString(obj, "CustomAttribute8"))
 	m.CustomAttribute9 = types.StringValue(getString(obj, "CustomAttribute9"))
 	m.DataEncryptionPolicy = types.StringValue(getObjectJSON(obj, "DataEncryptionPolicy"))
-	m.DeleteDlAfterMigration = types.BoolValue(getBool(obj, "DeleteDlAfterMigration"))
 	m.DisplayName = types.StringValue(getString(obj, "DisplayName"))
-	m.DlIdentity = types.StringValue(getObjectJSON(obj, "DlIdentity"))
 	m.EmailAddresses = stringSetValue(ctx, getStringSlice(obj, "EmailAddresses"))
-	m.ExecutingUser = types.StringValue(getObjectJSON(obj, "ExecutingUser"))
-	m.ExoErrorAsWarning = types.BoolValue(getBool(obj, "ExoErrorAsWarning"))
 	m.ExtensionCustomAttribute1 = stringSetValue(ctx, getStringSlice(obj, "ExtensionCustomAttribute1"))
 	m.ExtensionCustomAttribute2 = stringSetValue(ctx, getStringSlice(obj, "ExtensionCustomAttribute2"))
 	m.ExtensionCustomAttribute3 = stringSetValue(ctx, getStringSlice(obj, "ExtensionCustomAttribute3"))
@@ -1203,21 +1198,16 @@ func readUnifiedGroup(ctx context.Context, obj map[string]any, m *unifiedGroupMo
 	m.MailTip = types.StringValue(getString(obj, "MailTip"))
 	m.MailTipTranslations = stringSetValue(ctx, getStringSlice(obj, "MailTipTranslations"))
 	m.MailboxRegion = types.StringValue(getString(obj, "MailboxRegion"))
-	m.ManagedBy = stringSetValue(ctx, getStringSlice(obj, "ManagedBy"))
 	m.MaxReceiveSize = types.StringValue(getObjectJSON(obj, "MaxReceiveSize"))
 	m.MaxSendSize = types.StringValue(getObjectJSON(obj, "MaxSendSize"))
-	m.Members = stringSetValue(ctx, getStringSlice(obj, "Members"))
 	m.ModeratedBy = stringSetValue(ctx, getStringSlice(obj, "ModeratedBy"))
 	m.ModerationEnabled = types.BoolValue(getBool(obj, "ModerationEnabled"))
-	m.Name = types.StringValue(getString(obj, "Name"))
 	m.Notes = types.StringValue(getString(obj, "Notes"))
-	m.Owner = types.StringValue(getObjectJSON(obj, "Owner"))
 	m.PrimarySmtpAddress = types.StringValue(getObjectJSON(obj, "PrimarySmtpAddress"))
 	m.RejectMessagesFromSendersOrMembers = stringSetValue(ctx, getStringSlice(obj, "RejectMessagesFromSendersOrMembers"))
 	m.RequireSenderAuthenticationEnabled = types.BoolValue(getBool(obj, "RequireSenderAuthenticationEnabled"))
 	m.SensitivityLabelId = types.StringValue(getObjectJSON(obj, "SensitivityLabelId"))
 	m.SubscriptionEnabled = types.BoolValue(getBool(obj, "SubscriptionEnabled"))
-	m.SuppressWarmupMessage = types.BoolValue(getBool(obj, "SuppressWarmupMessage"))
 	m.UnifiedGroupWelcomeMessageEnabled = types.BoolValue(getBool(obj, "UnifiedGroupWelcomeMessageEnabled"))
 	_ = ctx
 }
@@ -1233,6 +1223,9 @@ func (r *unifiedGroupResource) reconcileState(cfg, read *unifiedGroupModel) {
 	read.Classification = reconcile.KeepStr(cfg.Classification, read.Classification)
 	read.ConnectorsEnabled = reconcile.KeepBool(cfg.ConnectorsEnabled, read.ConnectorsEnabled)
 	read.ConvertClosedDlToPrivateGroup = reconcile.KeepBool(cfg.ConvertClosedDlToPrivateGroup, read.ConvertClosedDlToPrivateGroup)
+	if read.ConvertClosedDlToPrivateGroup.IsUnknown() {
+		read.ConvertClosedDlToPrivateGroup = types.BoolNull()
+	}
 	read.CustomAttribute1 = reconcile.KeepStr(cfg.CustomAttribute1, read.CustomAttribute1)
 	read.CustomAttribute10 = reconcile.KeepStr(cfg.CustomAttribute10, read.CustomAttribute10)
 	read.CustomAttribute11 = reconcile.KeepStr(cfg.CustomAttribute11, read.CustomAttribute11)
@@ -1250,11 +1243,23 @@ func (r *unifiedGroupResource) reconcileState(cfg, read *unifiedGroupModel) {
 	read.CustomAttribute9 = reconcile.KeepStr(cfg.CustomAttribute9, read.CustomAttribute9)
 	read.DataEncryptionPolicy = reconcile.KeepStr(cfg.DataEncryptionPolicy, read.DataEncryptionPolicy)
 	read.DeleteDlAfterMigration = reconcile.KeepBool(cfg.DeleteDlAfterMigration, read.DeleteDlAfterMigration)
+	if read.DeleteDlAfterMigration.IsUnknown() {
+		read.DeleteDlAfterMigration = types.BoolNull()
+	}
 	read.DisplayName = reconcile.KeepStr(cfg.DisplayName, read.DisplayName)
 	read.DlIdentity = reconcile.KeepStr(cfg.DlIdentity, read.DlIdentity)
+	if read.DlIdentity.IsUnknown() {
+		read.DlIdentity = types.StringNull()
+	}
 	read.EmailAddresses = reconcile.KeepSet(cfg.EmailAddresses, read.EmailAddresses)
 	read.ExecutingUser = reconcile.KeepStr(cfg.ExecutingUser, read.ExecutingUser)
+	if read.ExecutingUser.IsUnknown() {
+		read.ExecutingUser = types.StringNull()
+	}
 	read.ExoErrorAsWarning = reconcile.KeepBool(cfg.ExoErrorAsWarning, read.ExoErrorAsWarning)
+	if read.ExoErrorAsWarning.IsUnknown() {
+		read.ExoErrorAsWarning = types.BoolNull()
+	}
 	read.ExtensionCustomAttribute1 = reconcile.KeepSet(cfg.ExtensionCustomAttribute1, read.ExtensionCustomAttribute1)
 	read.ExtensionCustomAttribute2 = reconcile.KeepSet(cfg.ExtensionCustomAttribute2, read.ExtensionCustomAttribute2)
 	read.ExtensionCustomAttribute3 = reconcile.KeepSet(cfg.ExtensionCustomAttribute3, read.ExtensionCustomAttribute3)
@@ -1272,20 +1277,35 @@ func (r *unifiedGroupResource) reconcileState(cfg, read *unifiedGroupModel) {
 	read.MailTipTranslations = reconcile.KeepSet(cfg.MailTipTranslations, read.MailTipTranslations)
 	read.MailboxRegion = reconcile.KeepStr(cfg.MailboxRegion, read.MailboxRegion)
 	read.ManagedBy = reconcile.KeepSet(cfg.ManagedBy, read.ManagedBy)
+	if read.ManagedBy.IsUnknown() {
+		read.ManagedBy = types.SetNull(types.StringType)
+	}
 	read.MaxReceiveSize = reconcile.KeepStr(cfg.MaxReceiveSize, read.MaxReceiveSize)
 	read.MaxSendSize = reconcile.KeepStr(cfg.MaxSendSize, read.MaxSendSize)
 	read.Members = reconcile.KeepSet(cfg.Members, read.Members)
+	if read.Members.IsUnknown() {
+		read.Members = types.SetNull(types.StringType)
+	}
 	read.ModeratedBy = reconcile.KeepSet(cfg.ModeratedBy, read.ModeratedBy)
 	read.ModerationEnabled = reconcile.KeepBool(cfg.ModerationEnabled, read.ModerationEnabled)
 	read.Name = reconcile.KeepStr(cfg.Name, read.Name)
+	if read.Name.IsUnknown() {
+		read.Name = types.StringNull()
+	}
 	read.Notes = reconcile.KeepStr(cfg.Notes, read.Notes)
 	read.Owner = reconcile.KeepStr(cfg.Owner, read.Owner)
+	if read.Owner.IsUnknown() {
+		read.Owner = types.StringNull()
+	}
 	read.PrimarySmtpAddress = reconcile.KeepStr(cfg.PrimarySmtpAddress, read.PrimarySmtpAddress)
 	read.RejectMessagesFromSendersOrMembers = reconcile.KeepSet(cfg.RejectMessagesFromSendersOrMembers, read.RejectMessagesFromSendersOrMembers)
 	read.RequireSenderAuthenticationEnabled = reconcile.KeepBool(cfg.RequireSenderAuthenticationEnabled, read.RequireSenderAuthenticationEnabled)
 	read.SensitivityLabelId = reconcile.KeepStr(cfg.SensitivityLabelId, read.SensitivityLabelId)
 	read.SubscriptionEnabled = reconcile.KeepBool(cfg.SubscriptionEnabled, read.SubscriptionEnabled)
 	read.SuppressWarmupMessage = reconcile.KeepBool(cfg.SuppressWarmupMessage, read.SuppressWarmupMessage)
+	if read.SuppressWarmupMessage.IsUnknown() {
+		read.SuppressWarmupMessage = types.BoolNull()
+	}
 	read.UnifiedGroupWelcomeMessageEnabled = reconcile.KeepBool(cfg.UnifiedGroupWelcomeMessageEnabled, read.UnifiedGroupWelcomeMessageEnabled)
 }
 

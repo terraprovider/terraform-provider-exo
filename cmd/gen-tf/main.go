@@ -814,6 +814,19 @@ var readAliases = map[string]map[string]string{
 // state value instead of storing a zero value.
 var writeOnlyParams = map[string]map[string]bool{
 	"DkimSigningConfig": {"PublishTxtRecords": true},
+	// New-UnifiedGroup parameters that are New-only (each forces replacement)
+	// and that Get-UnifiedGroup does not return as configured, so a plan after
+	// the create replaced the group (#62):
+	// - Owner: no Owner property. Under app-only auth it is required.
+	// - Members: no Members property (only Get-UnifiedGroupLinks has them).
+	// - ManagedBy: returned as recipient names, not as configured (e.g. UPNs).
+	// - Name: returned as "<display name>_<Entra object id>".
+	// - DL migration and creation switches: no property at all.
+	"UnifiedGroup": {
+		"Owner": true, "Members": true, "ManagedBy": true, "Name": true,
+		"DlIdentity": true, "ConvertClosedDlToPrivateGroup": true, "DeleteDlAfterMigration": true,
+		"ExecutingUser": true, "ExoErrorAsWarning": true, "SuppressWarmupMessage": true,
+	},
 }
 
 // readOverride applies readAliases and writeOnlyParams to the attribute built
