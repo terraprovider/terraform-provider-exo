@@ -177,3 +177,35 @@ func TestGetStateBoolPrefersStateOverBool(t *testing.T) {
 		}
 	}
 }
+
+func TestIsNotFoundIgnoresMissingReferencedObject(t *testing.T) {
+	referenced := &adminapi.APIError{
+		Status:  404,
+		Code:    "NotFound",
+		Type:    "Microsoft.Exchange.Configuration.Tasks.ManagementObjectNotFoundException",
+		Message: `Couldn't find object "user@contoso.onmicrosoft.com". Please make sure that it was spelled correctly or specify a different object.`,
+	}
+	replica := &adminapi.APIError{
+		Status:  404,
+		Code:    "NotFound",
+		Type:    "Microsoft.Exchange.Configuration.Tasks.ManagementObjectNotFoundException",
+		Message: "The operation couldn't be performed because object 'pr57cov-dg' couldn't be found on 'AS8P281A06DC005'.",
+	}
+	cases := []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{"missing referenced object", referenced, false},
+		{"wrapped missing referenced object", fmt.Errorf("Set-Mailbox: %w", referenced), false},
+		{"replica lag on the addressed object", replica, true},
+		{"wrapped replica lag", fmt.Errorf("Set-Mailbox: %w", replica), true},
+		{"other 404", &adminapi.APIError{Status: 404, Code: "NotFound", Message: "The requested resource was not found."}, true},
+		{"other error", errors.New("network timeout"), false},
+	}
+	for _, c := range cases {
+		if got := isNotFound(c.err); got != c.want {
+			t.Errorf("%s: isNotFound = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
