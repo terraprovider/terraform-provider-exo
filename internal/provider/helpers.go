@@ -185,10 +185,16 @@ func firstNonEmptyStr(vals ...string) string {
 func isNotFound(err error) bool {
 	var ae *adminapi.APIError
 	if errors.As(err, &ae) {
+		msg := strings.ToLower(ae.Message)
+		// A missing referenced object (for example the delegate named by
+		// -GrantSendOnBehalfTo) is not the object the call addresses: retrying
+		// cannot make it appear, and the addressed resource is still there.
+		if strings.Contains(msg, "couldn't find object") {
+			return false
+		}
 		if ae.Status == 404 {
 			return true
 		}
-		msg := strings.ToLower(ae.Message)
 		return strings.Contains(msg, "couldn't be found") ||
 			strings.Contains(msg, "not found") ||
 			strings.Contains(msg, "managementobjectnotfound") ||
