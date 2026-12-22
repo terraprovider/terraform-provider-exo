@@ -1385,7 +1385,10 @@ func (r *distributionGroupResource) reconcileState(cfg, read *distributionGroupM
 	read.IgnoreNamingPolicy = reconcile.KeepBool(cfg.IgnoreNamingPolicy, read.IgnoreNamingPolicy)
 	read.MailTip = reconcile.KeepStr(cfg.MailTip, read.MailTip)
 	read.MailTipTranslations = reconcile.KeepSet(cfg.MailTipTranslations, read.MailTipTranslations)
-	read.ManagedBy = reconcile.KeepSet(cfg.ManagedBy, read.ManagedBy)
+	read.ManagedBy = cfg.ManagedBy
+	if read.ManagedBy.IsUnknown() {
+		read.ManagedBy = types.SetNull(types.StringType)
+	}
 	read.MemberDepartRestriction = reconcile.KeepStr(cfg.MemberDepartRestriction, read.MemberDepartRestriction)
 	read.MemberJoinRestriction = reconcile.KeepStr(cfg.MemberJoinRestriction, read.MemberJoinRestriction)
 	read.ModeratedBy = reconcile.KeepSet(cfg.ModeratedBy, read.ModeratedBy)
@@ -1436,6 +1439,7 @@ func (r *distributionGroupResource) reconcileRead(prior, read *distributionGroup
 	read.CustomAttribute9 = reconcile.KeepStrFold(prior.CustomAttribute9, read.CustomAttribute9)
 	read.DisplayName = reconcile.KeepStrFold(prior.DisplayName, read.DisplayName)
 	read.MailTip = reconcile.KeepStrFold(prior.MailTip, read.MailTip)
+	read.ManagedBy = prior.ManagedBy
 	read.MemberDepartRestriction = reconcile.KeepStrFold(prior.MemberDepartRestriction, read.MemberDepartRestriction)
 	read.MemberJoinRestriction = reconcile.KeepStrFold(prior.MemberJoinRestriction, read.MemberJoinRestriction)
 	read.Name = reconcile.KeepStrFold(prior.Name, read.Name)

@@ -331,6 +331,11 @@ func TestReadOverrideDistributionGroup(t *testing.T) {
 	if !ou.WriteOnly || !ou.DataSourceReads {
 		t.Errorf("OrganizationalUnit: WriteOnly=%v DataSourceReads=%v, want both: the data sources still return it", ou.WriteOnly, ou.DataSourceReads)
 	}
+	var mb genframework.Attribute
+	readOverride("DistributionGroup", "ManagedBy", &mb)
+	if !mb.WriteOnly || !mb.DataSourceReads {
+		t.Errorf("ManagedBy: WriteOnly=%v DataSourceReads=%v, want both: it reads back as recipient names, not as configured", mb.WriteOnly, mb.DataSourceReads)
+	}
 	// Other nouns keep their plain read.
 	var other genframework.Attribute
 	readOverride("DynamicDistributionGroup", "Type", &other)
