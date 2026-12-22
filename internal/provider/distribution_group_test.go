@@ -41,12 +41,14 @@ func fakeDistributionGroup() func(string, map[string]any) []map[string]any {
 			if params["RoomList"] == true {
 				obj["RecipientTypeDetails"] = "RoomList"
 			}
+			setManagedBy(obj, params)
 		case "Set-DistributionGroup":
 			for _, key := range []string{"DisplayName", "HiddenFromAddressListsEnabled"} {
 				if v, ok := params[key]; ok {
 					obj[key] = v
 				}
 			}
+			setManagedBy(obj, params)
 			return nil
 		case "Update-DistributionGroupMember":
 			members, _ = params["Members"].([]any)
@@ -67,6 +69,20 @@ func fakeDistributionGroup() func(string, map[string]any) []map[string]any {
 		}
 		return []map[string]any{out}
 	}
+}
+
+// setManagedBy stores -ManagedBy like Exchange returns it: as recipient names,
+// for cloud users their Entra object id, never as configured (e.g. UPNs).
+func setManagedBy(obj, params map[string]any) {
+	owners, ok := params["ManagedBy"].([]any)
+	if !ok {
+		return
+	}
+	names := make([]any, len(owners))
+	for i := range owners {
+		names[i] = "5206317b-6751-4772-b97d-c40f32c65a1" + string(rune('0'+i))
+	}
+	obj["ManagedBy"] = names
 }
 
 var exampleGroup = map[string]attr.Value{
@@ -273,6 +289,61 @@ func TestDistributionGroupReadKeepsTypeAndCopyOwner(t *testing.T) {
 		if m.Notes.ValueString() != "a note" || m.OrganizationalUnit.ValueString() != "contoso.onmicrosoft.com" {
 			t.Errorf("%s: notes=%v organizational_unit=%v after refresh, want the configured values", typ, m.Notes, m.OrganizationalUnit)
 		}
+	}
+}
+
+// managed_by reads back as recipient names, not as configured: a refresh
+// stored the names and every plan showed an update back to the UPNs. The
+// resource keeps the configured value; the data sources return the API one.
+func TestDistributionGroupKeepsManagedBy(t *testing.T) {
+	t.Parallel()
+	c, fake := newFakeClient(t, fakeDistributionGroup())
+	r := &distributionGroupResource{client: c}
+	set := map[string]attr.Value{
+		"name":       types.StringValue("example-group"),
+		"managed_by": stringSet("owner@contoso.com"),
+	}
+	created := runCreate(t, r, set)
+	if created.Diagnostics.HasError() {
+		t.Fatal(created.Diagnostics)
+	}
+	var prior distributionGroupModel
+	if d := created.State.Get(context.Background(), &prior); d.HasError() {
+		t.Fatal(d)
+	}
+	if m := runRead(t, r, prior); !m.ManagedBy.Equal(stringSet("owner@contoso.com")) {
+		t.Errorf("after refresh managed_by = %v, want the configured value", m.ManagedBy)
+	}
+
+	set["managed_by"] = stringSet("other@contoso.com")
+	updated := runUpdate(t, r, created.State, set)
+	if updated.Diagnostics.HasError() {
+		t.Fatal(updated.Diagnostics)
+	}
+	var after distributionGroupModel
+	if d := updated.State.Get(context.Background(), &after); d.HasError() {
+		t.Fatal(d)
+	}
+	if !after.ManagedBy.Equal(stringSet("other@contoso.com")) {
+		t.Errorf("after update managed_by = %v, want the configured value", after.ManagedBy)
+	}
+	var sent bool
+	for _, call := range fake.Calls() {
+		if call.Cmdlet == "Set-DistributionGroup" && call.Params["ManagedBy"] != nil {
+			sent = true
+		}
+	}
+	if !sent {
+		t.Error("update did not send -ManagedBy")
+	}
+
+	var one distributionGroupModel
+	state := runDataSource(t, &distributionGroupDataSource{client: c}, map[string]attr.Value{"identity": types.StringValue("example-group")})
+	if d := state.Get(context.Background(), &one); d.HasError() {
+		t.Fatal(d)
+	}
+	if !one.ManagedBy.Equal(stringSet("5206317b-6751-4772-b97d-c40f32c65a10")) {
+		t.Errorf("data source managed_by = %v, want the API value", one.ManagedBy)
 	}
 }
 

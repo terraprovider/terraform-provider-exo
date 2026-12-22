@@ -823,7 +823,11 @@ var writeOnlyParams = map[string]map[string]bool{
 	// and it returns OrganizationalUnit with the hosting forest's prefix
 	// ("<forest>/Microsoft Exchange Hosted Organizations/<tenant>"), so a
 	// configured value never compared equal.
-	"DistributionGroup": {"CopyOwnerToMember": true, "Notes": true, "OrganizationalUnit": true},
+	//
+	// -ManagedBy is returned as recipient names (for cloud users often their
+	// Entra object id), not as configured (e.g. UPNs), so every plan showed an
+	// in-place update that never converged.
+	"DistributionGroup": {"CopyOwnerToMember": true, "Notes": true, "OrganizationalUnit": true, "ManagedBy": true},
 	// New-UnifiedGroup parameters that are New-only (each forces replacement)
 	// and that Get-UnifiedGroup does not return as configured, so a plan after
 	// the create replaced the group (#62):
@@ -844,8 +848,9 @@ var writeOnlyParams = map[string]map[string]bool{
 // any WriteOnly attribute), while the data sources still read the API value
 // (genframework DataSourceReads), so they keep returning it.
 var dataSourceReadsParams = map[string]map[string]bool{
-	// "<forest>/Microsoft Exchange Hosted Organizations/<tenant>".
-	"DistributionGroup": {"OrganizationalUnit": true},
+	// OrganizationalUnit: "<forest>/Microsoft Exchange Hosted Organizations/<tenant>";
+	// ManagedBy: recipient names.
+	"DistributionGroup": {"OrganizationalUnit": true, "ManagedBy": true},
 	// Name: "<display name>_<Entra object id>"; ManagedBy: recipient names.
 	"UnifiedGroup": {"Name": true, "ManagedBy": true},
 }
